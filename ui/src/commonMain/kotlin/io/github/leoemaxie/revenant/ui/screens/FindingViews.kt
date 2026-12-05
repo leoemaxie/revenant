@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.engine.RestorePlan
 import io.github.leoemaxie.revenant.core.model.Finding
 import io.github.leoemaxie.revenant.core.model.FindingStatus
@@ -63,8 +65,8 @@ fun FindingList(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
-            Ghost()
-            Txt(emptyMessage, Type.Caption)
+            Ghost(size = 80.dp)
+            Txt(emptyMessage, Type.Body.copy(color = Palette.Faded, textAlign = TextAlign.Center))
         }
         return
     }
@@ -121,8 +123,8 @@ fun FindingDetail(
 
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-            Ghost(haunted = finding.status == FindingStatus.OPEN)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Ghost(size = 64.dp, haunted = finding.status == FindingStatus.OPEN)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Txt(finding.kind.title, Type.Title)
                 Txt(finding.path.value, Type.Code.copy(color = Palette.Faded))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -133,19 +135,19 @@ fun FindingDetail(
         }
 
         Panel(Modifier.fillMaxWidth()) {
-            Txt("Evidence", Type.Label)
+            Txt("Evidence", Type.Heading)
             Txt("Detected ${relativeTime(finding.detectedAtMillis, nowMillis)}.", Type.Caption)
             finding.signals.forEach { Txt("• ${it.description}", Type.Body) }
         }
 
         Panel(Modifier.fillMaxWidth(), accent = Palette.Blood.copy(alpha = PANEL_ACCENT_ALPHA)) {
-            Txt("What was lost (${finding.lostLines.size} lines)", Type.Label)
+            Txt("What was lost (${finding.lostLines.size} lines)", Type.Heading)
             LineBlock(finding.lostLines, highlight = Palette.LostLine)
         }
 
         plan?.mergedText?.let { merged ->
             Panel(Modifier.fillMaxWidth(), accent = Palette.Ectoplasm.copy(alpha = PANEL_ACCENT_ALPHA)) {
-                Txt("Merged result", Type.Label)
+                Txt("Merged result", Type.Heading)
                 val note =
                     if (plan?.mergeConflicts == 0) {
                         "Both versions combine cleanly."

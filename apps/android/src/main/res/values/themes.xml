@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark by default; API 29 and later follow the system light or dark setting. -->
+    <style name="Theme.Revenant" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

@@ -1,12 +1,17 @@
 package io.github.leoemaxie.revenant.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,13 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.Finding
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.text.splitLines
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
+import io.github.leoemaxie.revenant.ui.components.Ghost
 import io.github.leoemaxie.revenant.ui.components.LineBlock
 import io.github.leoemaxie.revenant.ui.components.Panel
 import io.github.leoemaxie.revenant.ui.components.Tabs
@@ -55,19 +63,23 @@ fun FindingsPane(
 
     BoxWithConstraints(modifier) {
         if (maxWidth >= TwoPaneWidth) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
                 Column(
                     Modifier.weight(LIST_WEIGHT).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     header()
-                    FindingList(findings, selectedId, nowMillis, { selectedId = it.id }, emptyMessage = emptyMessage)
+                    if (findings.isNotEmpty()) {
+                        FindingList(findings, selectedId, nowMillis, { selectedId = it.id })
+                    }
                 }
-                Column(Modifier.weight(1f - LIST_WEIGHT).fillMaxHeight()) {
+                Box(Modifier.weight(1f - LIST_WEIGHT).fillMaxHeight()) {
                     if (selected != null) {
                         FindingDetail(selected, actions, nowMillis)
-                    } else if (findings.isNotEmpty()) {
-                        Txt("Select a haunting to see what was lost.", Type.Caption)
+                    } else {
+                        EmptyDetail(
+                            if (findings.isEmpty()) emptyMessage else "Select a haunting to see what was lost.",
+                        )
                     }
                 }
             }
@@ -84,6 +96,28 @@ fun FindingsPane(
                 header()
                 FindingList(findings, selectedId, nowMillis, { selectedId = it.id }, emptyMessage = emptyMessage)
             }
+        }
+    }
+}
+
+/** The calm placeholder shown in the detail pane when nothing is selected. */
+@Composable
+private fun EmptyDetail(message: String) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Palette.Outline.copy(alpha = EMPTY_BORDER_ALPHA), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.Xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
+        ) {
+            Ghost(size = EMPTY_GHOST_SIZE)
+            Txt(message, Type.Body.copy(color = Palette.Faded, textAlign = TextAlign.Center))
         }
     }
 }
@@ -106,7 +140,7 @@ fun VaultScreen(
         header = {
             Panel(Modifier.fillMaxWidth()) {
                 if (!state.supportsVaults) {
-                    Txt("Watching folders needs the desktop or Android app", Type.Label)
+                    Txt("Watching folders needs the desktop or Android app", Type.Heading)
                     Txt(
                         "Browsers cannot watch a folder in the background. Try the Playground tab to see " +
                             "detection on simulated devices, or install the desktop app.",
@@ -116,7 +150,7 @@ fun VaultScreen(
                 }
                 val label = state.vaultLabel
                 if (label == null) {
-                    Txt("Choose the folder your notes sync to", Type.Label)
+                    Txt("Choose the folder your notes sync to", Type.Heading)
                     Txt(
                         "Revenant keeps local copies of each note and warns you when a sync silently " +
                             "replaces newer text. Nothing leaves this device.",
@@ -124,7 +158,7 @@ fun VaultScreen(
                     )
                     ActionButton("Choose folder", onClick = controller::chooseVault, kind = ButtonKind.PRIMARY)
                 } else {
-                    Txt("Watching $label", Type.Label)
+                    Txt("Watching $label", Type.Heading)
                     val scan = state.lastScan
                     val status =
                         when {
@@ -221,4 +255,6 @@ fun PlaygroundScreen(
     )
 }
 
-private const val LIST_WEIGHT = 0.42f
+private const val LIST_WEIGHT = 0.4f
+private const val EMPTY_BORDER_ALPHA = 0.6f
+private val EMPTY_GHOST_SIZE = 96.dp

@@ -26,6 +26,13 @@ compose.desktop {
             packageVersion = "1.0.0"
             description = "Catches silent sync overwrites in your notes and helps you get the text back."
             vendor = "Team Triumph"
+            windows {
+                iconFile.set(project.file("icons/revenant.ico"))
+                menuGroup = "Revenant"
+            }
+            linux {
+                iconFile.set(project.file("icons/revenant.png"))
+            }
         }
     }
 }
