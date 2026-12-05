@@ -1,0 +1,42 @@
+name: Bug report
+description: Revenant missed a loss, flagged something wrongly, or misbehaved.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The sequence of saves, syncs or restores that led to it.
+    validations:
+      required: true
+  - type: input
+    id: sync-tool
+    attributes:
+      label: Sync tool involved
+      description: For example Syncthing, Dropbox or none.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Desktop
+        - Android
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: textarea
+    id: logs
+    attributes:
+      label: Evidence shown or logs
+      description: Paste the finding text or any error output. Remove private note content.
