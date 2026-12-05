@@ -21,3 +21,6 @@ local.properties
 
 # Local verification output
 out/
+
+# Personal drafts
+docs/contest-essay.md
