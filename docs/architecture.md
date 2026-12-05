@@ -29,7 +29,20 @@ and applies restores.
 
 Each app supplies a `PlatformServices` implementation and a launcher. Desktop reads files and
 writes atomically through a temporary file. Android uses the Storage Access Framework and cannot
-rename atomically. The web build has no vault and shows the Playground.
+rename atomically.
+
+## Build targets
+
+| Target | Modules | State |
+| --- | --- | --- |
+| JVM (desktop) | `core`, `ui`, `apps/desktop` | Enabled |
+| Android | `core`, `ui`, `apps/android` | Enabled |
+| wasmJs (web) | `apps/web` | Disabled |
+
+The web app has no vault and would show the Playground only. It is switched off because the product
+needs a real folder to watch. The `wasmJs` targets are commented out in `core/build.gradle.kts` and
+`ui/build.gradle.kts`, and `:apps:web` is not included in `settings.gradle.kts`. Restore all three
+to bring it back. The engine stays common Kotlin, so no engine change is needed.
 
 ## Data flow
 
