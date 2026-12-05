@@ -17,4 +17,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew ktlintCheck
       - run: ./gradlew :core:jvmTest :ui:desktopTest :apps:desktop:test
+      - run: ./gradlew :apps:android:assembleDebug
       - run: ./gradlew sharedCodeReport
