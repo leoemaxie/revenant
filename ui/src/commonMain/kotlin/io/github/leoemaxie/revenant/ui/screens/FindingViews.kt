@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +25,8 @@ import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Ghost
 import io.github.leoemaxie.revenant.ui.components.LineBlock
-import io.github.leoemaxie.revenant.ui.components.Panel
+import io.github.leoemaxie.revenant.ui.components.ListRow
+import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.presentation.Fix
 import io.github.leoemaxie.revenant.ui.presentation.label
@@ -90,13 +89,8 @@ private fun FindingRow(
     onClick: () -> Unit,
 ) {
     val resolved = finding.status.resolutionLabel()
-    val accent =
-        when {
-            selected -> Palette.Ectoplasm
-            resolved != null -> Palette.Outline
-            else -> Palette.severity(finding.severity).copy(alpha = ROW_ACCENT_ALPHA)
-        }
-    Panel(Modifier.fillMaxWidth(), accent = accent, onClick = onClick) {
+    val accent = if (resolved != null) Palette.Outline else Palette.severity(finding.severity)
+    ListRow(selected = selected, accent = accent, onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             if (resolved == null) {
                 Badge(finding.severity.label(), Palette.severity(finding.severity))
@@ -121,7 +115,7 @@ fun FindingDetail(
     var plan by remember(finding.id) { mutableStateOf<RestorePlan?>(null) }
     LaunchedEffect(finding.id, finding.status) { plan = actions.plan(finding.id) }
 
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
             Ghost(size = 64.dp, haunted = finding.status == FindingStatus.OPEN)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -134,20 +128,17 @@ fun FindingDetail(
             }
         }
 
-        Panel(Modifier.fillMaxWidth()) {
-            Txt("Evidence", Type.Heading)
+        Section("Evidence") {
             Txt("Detected ${relativeTime(finding.detectedAtMillis, nowMillis)}.", Type.Caption)
             finding.signals.forEach { Txt("• ${it.description}", Type.Body) }
         }
 
-        Panel(Modifier.fillMaxWidth(), accent = Palette.Blood.copy(alpha = PANEL_ACCENT_ALPHA)) {
-            Txt("What was lost (${finding.lostLines.size} lines)", Type.Heading)
+        Section("What was lost (${finding.lostLines.size} lines)") {
             LineBlock(finding.lostLines, highlight = Palette.LostLine)
         }
 
         plan?.mergedText?.let { merged ->
-            Panel(Modifier.fillMaxWidth(), accent = Palette.Ectoplasm.copy(alpha = PANEL_ACCENT_ALPHA)) {
-                Txt("Merged result", Type.Heading)
+            Section("Merged result") {
                 val note =
                     if (plan?.mergeConflicts == 0) {
                         "Both versions combine cleanly."
@@ -182,6 +173,3 @@ fun FindingDetail(
         }
     }
 }
-
-private const val ROW_ACCENT_ALPHA = 0.6f
-private const val PANEL_ACCENT_ALPHA = 0.5f

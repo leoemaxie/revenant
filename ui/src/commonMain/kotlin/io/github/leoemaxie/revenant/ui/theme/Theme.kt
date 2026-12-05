@@ -99,9 +99,6 @@ object Spacing {
     val Xxl = 40.dp
 }
 
-/** Widest the content grows before it is centred, so lines stay readable on large windows. */
-val MaxContentWidth = 1120.dp
-
 /**
  * Text styles. They use the platform's own UI font (Segoe UI on Windows, San Francisco on macOS,
  * Roboto on Android). Code and note content use a monospace face so lines align in comparisons.
