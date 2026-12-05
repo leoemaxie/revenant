@@ -1,8 +1,8 @@
-﻿# Single source of truth for versions. Update here only; modules reference these aliases.
+# Single source of truth for versions. Update here only; modules reference these aliases.
 [versions]
 kotlin = "2.4.10"
 compose-multiplatform = "1.12.2"
-kotlinx-coroutines = "1.10.2"
+kotlinx-coroutines = "1.11.0"
 agp = "9.5.3"
 android-compileSdk = "37"
 android-targetSdk = "36"
