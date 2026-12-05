@@ -7,8 +7,8 @@
 Revenant watches a folder of notes and warns you when a sync tool silently replaces newer text with
 older text, empties a note, or deletes it. You can then restore the lost text or merge it back in.
 
-> **Status: early development.** The detection engine and desktop adapters are tested. The Android
-> app builds but has not been run on a device yet. See [Project status](#project-status).
+> **Status: early development.** The detection engine and desktop adapters are tested. The desktop
+> and Android apps build and launch. See [Project status](#project-status).
 
 ## Contents
 
@@ -113,7 +113,8 @@ Dependencies point one way: `apps` to `ui` to `core`.
 | Controllers (`ui`) | Tested on the JVM. |
 | Desktop file adapters | Tested on the JVM, including a restore on a real temporary folder. |
 | Compose screens | Compile for desktop and Android. Not yet exercised by hand. |
-| Android app | Debug build compiles. Not yet run on a device or emulator. |
+| Desktop app | Builds and launches. |
+| Android app | Debug build compiles and runs. |
 | Web Playground | Disabled. Restore the `wasmJs` targets in `core` and `ui` and include `:apps:web` in `settings.gradle.kts` to use it. |
 
 Continuous integration runs style checks and the JVM tests on every push and pull request.
