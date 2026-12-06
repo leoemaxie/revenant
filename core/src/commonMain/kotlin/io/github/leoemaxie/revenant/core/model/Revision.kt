@@ -80,3 +80,12 @@ class ObservedFile(
     val bytes: ByteArray,
     val modifiedAtMillis: Long,
 )
+
+/**
+ * A file the platform did not read because its size and modified time did not change since the
+ * previous read. The engine treats it as seen and unchanged.
+ */
+data class UnchangedFile(
+    val path: VaultPath,
+    val modifiedAtMillis: Long,
+)
