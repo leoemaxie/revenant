@@ -130,6 +130,8 @@ Recommended order for one agent working alone:
 
 ### T00. Confirm the baseline
 
+**Status:** not done. The baseline commands were not run in the authoring session, by request; run them before the first build of this work.
+
 **Size:** S. **Depends on:** nothing.
 
 **Goal.** Know that the starting point is green before changing anything.
@@ -150,6 +152,8 @@ Recommended order for one agent working alone:
 ---
 
 ### T01. Store format version 2
+
+**Status:** written in 0aacbab (model, store, codec) and the docs commit; not yet built or tested.
 
 **Size:** M. **Depends on:** T00.
 
@@ -230,6 +234,8 @@ acceptable before a public release. Note it in the pull request.
 
 ### T02. Expected deletes, `VaultAccess.delete` and persisted expectations
 
+**Status:** written in 0aacbab, cad386c, 8e5771f, 5954b64 and 95db1cf; not yet built or tested.
+
 **Size:** M. **Depends on:** T01.
 
 **Goal.** Let Revenant delete files safely, and stop it flagging its own changes after a restart.
@@ -300,6 +306,8 @@ written just before the app closes is reported as an overwrite on the next start
 
 ### T03. Settings model
 
+**Status:** written in fef3364, cad386c and 8e5771f; not yet built or tested.
+
 **Size:** M. **Depends on:** T00.
 
 **Goal.** One place for user settings that every later task can add to, saved per vault.
@@ -357,6 +365,8 @@ VANISHED findings.
 ---
 
 ### T04. Extract `VaultSession` from `VaultController`
+
+**Status:** written in 8e5771f; not yet built or tested.
 
 **Size:** M. **Depends on:** T00. Easier after T02 and T03.
 
@@ -422,6 +432,8 @@ All tasks in this phase change `core`, so each one updates `docs/detection.md` a
 
 ### T10. Recognise renames
 
+**Status:** written in cad386c; not yet built or tested.
+
 **Size:** M. **Depends on:** T01.
 
 **Goal.** A note that was renamed or moved to another folder is not reported as vanished.
@@ -472,6 +484,8 @@ creates a VANISHED finding, which teaches users to ignore findings.
 
 ### T11. Recognise text moved to another note
 
+**Status:** written in cad386c; not yet built or tested.
+
 **Size:** M. **Depends on:** T10.
 
 **Goal.** When lines disappear from one note and the same lines appear in another note in the
@@ -521,6 +535,8 @@ produces no finding.
 
 ### T12. Near matches with older revisions
 
+**Status:** written in 4032ba7 and fef3364; not yet built or tested.
+
 **Size:** M. **Depends on:** T01.
 
 **Goal.** Catch a stale copy that is almost, but not exactly, an older version. This closes the
@@ -566,6 +582,8 @@ is still missed.
 
 ### T13. Markdown signals
 
+**Status:** written in 4032ba7 and fef3364; not yet built or tested.
+
 **Size:** M. **Depends on:** T01, T03.
 
 **Goal.** Use simple Markdown structure as extra evidence that a stale copy came back.
@@ -609,6 +627,8 @@ Disabled in policy: none of these fire. `.txt` files: none fire.
 ---
 
 ### T14. Sync conflict copies
+
+**Status:** written in fef3364, cad386c, 8e5771f and 5954b64; not yet built or tested. Patterns not yet checked against real conflicts.
 
 **Size:** L. **Depends on:** T01, T02, T04.
 
@@ -716,6 +736,8 @@ harm. A user can dismiss with "False alarm" (T31).
 
 ### T15. Canary ledger (core)
 
+**Status:** written in 0aacbab and cad386c; not yet built or tested.
+
 **Size:** M. **Depends on:** T01, T02.
 
 **Goal.** Detect that the sync tool served old data, before it costs a real note.
@@ -809,6 +831,8 @@ High. Interval respected. States survive a store round trip.
 
 ### T16. Canary on desktop and Android
 
+**Status:** written in 8e5771f, 5954b64 and 95db1cf; not yet built or tested, and not tried with a real sync tool.
+
 **Size:** M. **Depends on:** T15, T03, T04.
 
 **Goal.** Turn the canary on in the real apps, with the user's consent.
@@ -861,6 +885,8 @@ Write in the pull request which sync tool you tried, or that you only tried a ma
 
 ### T17. Partial restore
 
+**Status:** written in 4032ba7, cad386c and 8e5771f; not yet built or tested.
+
 **Size:** M. **Depends on:** T01. Easier after T04.
 
 **Goal.** Let the user bring back only some of the lost blocks instead of the whole old version.
@@ -908,6 +934,8 @@ not produce a finding on the next scan.
 
 ### T20. Finding notifications (shared)
 
+**Status:** written in 8e5771f; not yet built or tested.
+
 **Size:** S. **Depends on:** T04, T03.
 
 **Goal.** One shared rule for when to notify, used by desktop and Android.
@@ -931,6 +959,8 @@ not produce a finding on the next scan.
 ---
 
 ### T21. Desktop tray, notifications and start at login
+
+**Status:** written in 5954b64; not yet built, tested or tried by hand on any OS.
 
 **Size:** M. **Depends on:** T20.
 
@@ -974,6 +1004,8 @@ window opens on the finding. Write what you tried and on which OS in the pull re
 
 ### T22. Android background scans
 
+**Status:** written in 8e5771f and 95db1cf; not yet built or run on a device or emulator.
+
 **Size:** L. **Depends on:** T20, T04.
 
 **Goal.** Scan the vault on Android when the app is not open, and notify.
@@ -1014,6 +1046,8 @@ about 15 minutes on an emulator. Doze can delay this; say so in the README limit
 
 ### T23. Cheaper scans
 
+**Status:** written in cad386c, 8e5771f, 5954b64 and 95db1cf; not yet built or tested.
+
 **Size:** M. **Depends on:** T04.
 
 **Goal.** Stop reading every byte of every note every 4 seconds.
@@ -1052,6 +1086,8 @@ through an injectable reader).
 
 ### T24. Incremental persistence
 
+**Status:** written in 0aacbab and 8e5771f; not yet built or tested. The optional reverse diff storage (step 7) was not done.
+
 **Size:** L. **Depends on:** T01, T04.
 
 **Goal.** Save only what changed instead of the whole store after every change.
@@ -1089,6 +1125,8 @@ file's history and reports it, instead of failing everything.
 
 ### T30. Settings screen
 
+**Status:** written in 8e5771f; not yet built or tested.
+
 **Size:** M. **Depends on:** T03.
 
 **Goal.** Let users change what T03 stores.
@@ -1114,6 +1152,8 @@ Every change saves at once. No Save button.
 
 ### T31. Dismiss with a reason, ignore a file
 
+**Status:** written in cad386c and 8e5771f; not yet built or tested.
+
 **Size:** S. **Depends on:** T01, T03.
 
 **Design.**
@@ -1132,6 +1172,8 @@ Every change saves at once. No Save button.
 ---
 
 ### T32. File timeline
+
+**Status:** written in cad386c and 8e5771f; not yet built or tested.
 
 **Size:** M. **Depends on:** T04.
 
@@ -1154,6 +1196,8 @@ next scan.
 ---
 
 ### T33. Vault health page
+
+**Status:** written in cad386c and 8e5771f; not yet built or tested.
 
 **Size:** M. **Depends on:** T15, T16, T31.
 
@@ -1182,6 +1226,8 @@ totals.
 
 ### T34. First run walkthrough
 
+**Status:** written in 8e5771f; not yet built or tested.
+
 **Size:** S. **Depends on:** nothing.
 
 **Goal.** Show what Revenant does before asking for a folder.
@@ -1194,6 +1240,8 @@ Skippable. Remember completion in settings.
 ---
 
 ### T35. Accessibility and keyboard
+
+**Status:** written in 8e5771f and 39e0f89; not yet built or tested. Contrast checked by calculation; 200 percent text not yet checked on a device.
 
 **Size:** M. **Depends on:** nothing.
 
@@ -1219,6 +1267,8 @@ Skippable. Remember completion in settings.
 
 ### T40. Shared JVM file adapter module
 
+**Status:** written in 5954b64; not yet built or tested.
+
 **Size:** S. **Depends on:** nothing. Do before T41.
 
 **Goal.** Let the CLI reuse the desktop file code without pulling in Compose.
@@ -1237,6 +1287,8 @@ with the code. Update `settings.gradle.kts`, the layout table in `AGENTS.md` and
 ---
 
 ### T41. Command line tool
+
+**Status:** written in 46eb74d and cd25782; not yet built or tested.
 
 **Size:** M. **Depends on:** T40, T02.
 
@@ -1271,6 +1323,8 @@ finding in JSON, restore, scan exits 0.
 
 ### T42. Integration tests against a real sync tool
 
+**Status:** written in cd25782; not yet run. docs/integration.md waits for the first results.
+
 **Size:** L. **Depends on:** T41.
 
 **Goal.** Prove detection on real sync behaviour, not only the simulator. The README says this
@@ -1303,6 +1357,8 @@ has not been done; it is the largest gap in credibility.
 
 ### T43. Property based tests without new dependencies
 
+**Status:** written in 39e0f89; not yet run.
+
 **Size:** S. **Depends on:** nothing.
 
 **Goal.** Catch edge cases in diff, merge, hunks and the codec.
@@ -1328,6 +1384,8 @@ No dependency is added to `core`, so no ADR is needed.
 
 ### T44. Coverage reports
 
+**Status:** written in 5954b64 and 39e0f89; not yet run. Set the floor for core after a month of reports.
+
 **Size:** S. **Depends on:** nothing.
 
 **Design.** Add the Kover Gradle plugin to `libs.versions.toml`, apply it to `core`, `ui` and
@@ -1338,6 +1396,8 @@ points. Add the command to `AGENTS.md`.
 ---
 
 ### T45. Compose UI tests
+
+**Status:** written in 39e0f89; not yet run. Screenshot comparison was not added.
 
 **Size:** M. **Depends on:** nothing. Do before T35 lands, or with it.
 
@@ -1356,6 +1416,8 @@ Gradle task, not in the default test run.
 ---
 
 ### T46. Verified writes on Android
+
+**Status:** written in 95db1cf; not yet built or run on a device.
 
 **Size:** S. **Depends on:** nothing.
 
@@ -1381,6 +1443,8 @@ upload that deletion to every device. That is worse than a non atomic write.
 
 ### T50. Desktop release workflow
 
+**Status:** written in 5954b64 and 39a64ef; not yet run.
+
 **Size:** M. **Depends on:** T45 recommended.
 
 **Design.**
@@ -1401,6 +1465,8 @@ upload that deletion to every device. That is worse than a non atomic write.
 
 ### T51. Android release build
 
+**Status:** written in 95db1cf and 39a64ef; not yet run. Repository secrets still need to be added.
+
 **Size:** S. **Depends on:** nothing.
 
 **Design.** Add a `release` signing config in `apps/android/build.gradle.kts` that reads keystore
@@ -1413,6 +1479,8 @@ settings, and attach the APK. Never commit the keystore. Document the steps for 
 ---
 
 ### T52. Encryption of stored history
+
+**Status:** ADR and code written in 5954b64, 95db1cf and 8e5771f; not yet built or tested.
 
 **Size:** M. **Depends on:** T24 recommended. **Needs an ADR first.**
 
@@ -1451,6 +1519,8 @@ associated data mismatch fails, migration from plain text.
 ---
 
 ### T53. Repository housekeeping
+
+**Status:** docs index and status lines done in the docs commit; .editorconfig was already present. Branch protection is a manual step, described in docs/releasing.md.
 
 **Size:** S. **Depends on:** nothing.
 

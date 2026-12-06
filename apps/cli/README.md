@@ -15,7 +15,7 @@ On Windows run `apps\cli\build\install\revenant\bin\revenant.bat`.
 ## Commands
 
 ```
-revenant scan <folder> [--state <dir>] [--json] [--watch <seconds>]
+revenant scan <folder> [--state <dir>] [--json] [--watch <seconds>] [--canary]
 revenant findings <folder> [--state <dir>] [--all] [--json]
 revenant show <folder> <finding-id> [--state <dir>]
 revenant restore <folder> <finding-id> [--merge] [--state <dir>] [--yes]
@@ -24,7 +24,8 @@ revenant --version
 ```
 
 - `scan` reads the folder once, records history and reports new findings. With `--watch` it scans
-  again every given number of seconds until stopped.
+  again every given number of seconds until stopped. With `--canary` it also reads every device's
+  canary in `.revenant/canary`, reports rollbacks, and writes its own canary at most every ten minutes.
 - `findings` lists open findings, or every finding with `--all`, without scanning.
 - `show` prints the evidence, the lost lines and the fixes that apply.
 - `restore` writes the overwritten version back, or a three way merge with `--merge`. A conflict
@@ -34,7 +35,7 @@ revenant --version
 
 History lives in `~/.revenant/cli/` unless `--state` names another folder. Never point it at the
 desktop app's folder, `~/.revenant`: two writers would corrupt the history. Each state folder is
-locked while a command runs, so a second command on it waits for nothing and fails with exit code 3.
+locked while a command runs, so a second command on the same folder fails at once with exit code 3.
 
 ## Exit codes
 
