@@ -1,0 +1,206 @@
+package io.github.leoemaxie.revenant.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.ui.components.Motion
+import io.github.leoemaxie.revenant.ui.presentation.FakeServices
+import io.github.leoemaxie.revenant.ui.presentation.FakeVault
+import io.github.leoemaxie.revenant.ui.presentation.VaultController
+import io.github.leoemaxie.revenant.ui.presentation.VaultSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Renders the real [App] with fake platform services and a fake vault that holds one finding of
+ * each common kind, then clicks through it as a user would.
+ */
+@OptIn(ExperimentalTestApi::class)
+class AppUiTest {
+    private val plan = VaultPath.of("notes/plan.md")
+    private val journal = VaultPath.of("notes/journal.md")
+    private val gone = VaultPath.of("notes/gone.md")
+    private val note = VaultPath.of("notes/note.md")
+    private val copy = VaultPath.of("notes/note.sync-conflict-20261205-101500-ABCDEF1.md")
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val timeout = 10_000L
+
+    @BeforeTest
+    fun stillGhost() {
+        Motion.enabled = false
+    }
+
+    @AfterTest
+    fun tearDown() {
+        scope.cancel()
+        Motion.enabled = true
+    }
+
+    private class Prepared(
+        val vault: FakeVault,
+        val services: FakeServices,
+        val controller: VaultController,
+    )
+
+    private fun prepare(): Prepared =
+        runBlocking {
+            val vault = FakeVault("ui")
+            val services = FakeServices(vault)
+            services.storage.saved["app:walkthrough"] = "done"
+            val session = VaultSession.load(vault, services)
+            session.updateSettings { it.copy(canaryAsked = true) }
+            vault.files[plan] = "a\n"
+            vault.files[journal] = "Monday\nTuesday\n"
+            vault.files[gone] = "keep me please\n"
+            vault.files[note] = "# Note\nshared\n"
+            session.scanOnce()
+            vault.files[plan] = "a\nb\nc\n"
+            session.scanOnce()
+            vault.files[plan] = "a\n"
+            vault.files[journal] = ""
+            vault.files.remove(gone)
+            vault.files[copy] = "# Note\nshared\nfrom the phone\n"
+            session.scanOnce()
+            assertEquals(4, session.findings.value.size)
+            Prepared(vault, services, VaultController(services, scope, pollIntervalMillis = 3_600_000) { session })
+        }
+
+    private fun ComposeUiTest.show(
+        prepared: Prepared,
+        width: Dp,
+        height: Dp = 900.dp,
+    ) {
+        setContent {
+            Box(Modifier.requiredSize(width, height)) {
+                App(prepared.services, prepared.controller)
+            }
+        }
+        waitUntil(timeout) { onAllNodesWithText("The note was emptied").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun ComposeUiTest.open(title: String) {
+        onAllNodesWithText(title).onFirst().performClick()
+        waitForIdle()
+    }
+
+    @Test
+    fun everyKindIsListedAndExplained() =
+        runComposeUiTest {
+            val prepared = prepare()
+            show(prepared, 1200.dp)
+
+            open("A stale version came back")
+            onNodeWithText("The new content is identical to a version from 1 saves ago.", substring = true).assertExists()
+            onNodeWithText("Restore").assertIsEnabled()
+            onNodeWithText("Merge both").assertIsEnabled()
+
+            open("The note was emptied")
+            onNodeWithText("The file no longer contains any text.", substring = true).assertExists()
+
+            open("The note vanished")
+            onNodeWithText("The file is no longer in the vault.", substring = true).assertExists()
+            onNodeWithText("Merge both").assertIsNotEnabled()
+
+            open("A sync conflict left a copy")
+            onNodeWithText("Syncthing saved a second copy when two devices edited this note at once.", substring = true).assertExists()
+            onNodeWithText("Merge into original").assertExists()
+            onNodeWithText("Keep original").assertExists()
+            onNodeWithText("Keep copy").assertExists()
+        }
+
+    @Test
+    fun restoreWritesToTheVault() =
+        runComposeUiTest {
+            val prepared = prepare()
+            show(prepared, 1200.dp)
+
+            open("A stale version came back")
+            onNodeWithText("Restore").performClick()
+
+            waitUntil(timeout) { prepared.vault.files[plan] == "a\nb\nc\n" }
+            waitUntil(timeout) { onAllNodesWithText("Restored").fetchSemanticsNodes().isNotEmpty() }
+        }
+
+    @Test
+    fun lostLinesHaveADescriptionAndMarks() =
+        runComposeUiTest {
+            val prepared = prepare()
+            show(prepared, 1200.dp)
+
+            open("A stale version came back")
+            onNodeWithContentDescription("2 lost lines").assertExists()
+            onAllNodesWithText("−").onFirst().assertExists()
+        }
+
+    @Test
+    fun wideWindowsShowASidebar() =
+        runComposeUiTest {
+            show(prepare(), 1200.dp)
+            onNodeWithText("Press ? for keyboard shortcuts.").assertExists()
+            onNodeWithText("Select a haunting to see what was lost.").assertExists()
+        }
+
+    @Test
+    fun narrowWindowsReplaceTheListWithTheDetail() =
+        runComposeUiTest {
+            show(prepare(), 420.dp)
+            onNodeWithText("Press ? for keyboard shortcuts.").assertDoesNotExist()
+
+            open("The note was emptied")
+            onNodeWithText("Back to list").assertExists().performClick()
+            waitForIdle()
+            onNodeWithText("Back to list").assertDoesNotExist()
+        }
+
+    @Test
+    fun keyboardRestoreAsksFirst() =
+        runComposeUiTest {
+            val prepared = prepare()
+            show(prepared, 1200.dp)
+
+            onRoot().performKeyInput { pressKey(Key.J) }
+            waitForIdle()
+            onRoot().performKeyInput { pressKey(Key.R) }
+            waitForIdle()
+            onNodeWithText("Press Enter to confirm or Esc to cancel.", substring = true).assertExists()
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+            onNodeWithText("Press Enter to confirm or Esc to cancel.", substring = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun theHelpOverlayListsShortcuts() =
+        runComposeUiTest {
+            show(prepare(), 1200.dp)
+            onRoot().performKeyInput { pressKey(Key.F1) }
+            waitForIdle()
+            onNodeWithText("Keyboard shortcuts").assertExists()
+            onNodeWithText("Close").performClick()
+            waitForIdle()
+            onNodeWithText("Keyboard shortcuts").assertDoesNotExist()
+        }
+}

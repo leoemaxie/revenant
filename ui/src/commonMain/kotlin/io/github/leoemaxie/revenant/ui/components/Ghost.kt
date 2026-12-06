@@ -10,6 +10,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -19,6 +21,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.ui.theme.Palette
+
+/**
+ * Whether decorative animation runs. Tests turn it off so the UI becomes idle, and a platform can
+ * turn it off when the user asks for reduced motion.
+ */
+object Motion {
+    /** False stops decorative animation, such as the floating ghost. */
+    var enabled: Boolean by mutableStateOf(true)
+}
 
 /**
  * Revenant's mascot, drawn with vector paths so no image assets are needed.
@@ -32,17 +43,7 @@ fun Ghost(
     size: Dp = 56.dp,
     haunted: Boolean = false,
 ) {
-    val transition = rememberInfiniteTransition(label = "ghost")
-    val bob by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                tween(durationMillis = 1_800, easing = FastOutSlowInEasing),
-                RepeatMode.Reverse,
-            ),
-        label = "bob",
-    )
+    val bob = if (Motion.enabled) floating() else 0f
     val body = if (haunted) Palette.Blood else Palette.Ectoplasm
 
     Canvas(modifier.size(size)) {
@@ -82,6 +83,22 @@ fun Ghost(
         drawCircle(Palette.Background, eyeRadius, Offset(w * LEFT_EYE_SHARE, eyeY))
         drawCircle(Palette.Background, eyeRadius, Offset(w * (1 - LEFT_EYE_SHARE), eyeY))
     }
+}
+
+@Composable
+private fun floating(): Float {
+    val transition = rememberInfiniteTransition(label = "ghost")
+    val bob by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+            infiniteRepeatable(
+                tween(durationMillis = 1_800, easing = FastOutSlowInEasing),
+                RepeatMode.Reverse,
+            ),
+        label = "bob",
+    )
+    return bob
 }
 
 private const val BOB_SHARE = 0.06f
