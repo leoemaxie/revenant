@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
@@ -33,6 +35,13 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+        }
+        val desktopTest by getting {
+            dependencies {
+                // Compose UI tests render the real screens on the JVM with the Skia renderer.
+                implementation(libs.compose.ui.test)
+                implementation(compose.desktop.currentOs)
+            }
         }
     }
 }

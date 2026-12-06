@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.kover)
+}
+
+// One coverage report for the modules that run on the JVM. Run `./gradlew koverXmlReport koverHtmlReport`.
+dependencies {
+    kover(projects.core)
+    kover(projects.ui)
+    kover(projects.adapters.jvmFiles)
+    kover(projects.apps.desktop)
 }
 
 val ktlintVersion: String =

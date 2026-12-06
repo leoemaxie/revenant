@@ -4,14 +4,30 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
     jvmToolchain(libs.versions.jvm.toolchain.get().toInt())
 }
 
+// The release workflow passes -PappVersion=1.2.3 from the tag. Local builds use 1.0.0.
+val appVersion: String = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.0.0"
+
+/** MSI needs MAJOR.MINOR.BUILD with numbers only, so any suffix such as -beta.1 is dropped. */
+fun installerVersion(version: String): String {
+    val numbers =
+        version
+            .substringBefore('-')
+            .substringBefore('+')
+            .split('.')
+            .map { part -> part.takeWhile { it.isDigit() }.ifEmpty { "0" } }
+    return (numbers + listOf("0", "0", "0")).take(3).joinToString(".")
+}
+
 dependencies {
     implementation(projects.ui)
+    implementation(projects.adapters.jvmFiles)
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
     testImplementation(libs.kotlin.test)
@@ -20,15 +36,17 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.leoemaxie.revenant.desktop.MainKt"
+        jvmArgs += "-Drevenant.version=$appVersion"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Revenant"
-            packageVersion = "1.0.0"
+            packageVersion = installerVersion(appVersion)
             description = "Catches silent sync overwrites in your notes and helps you get the text back."
             vendor = "Team Triumph"
             windows {
                 iconFile.set(project.file("icons/revenant.ico"))
                 menuGroup = "Revenant"
+                upgradeUuid = "6f2c1c63-6d1c-4f53-9a4c-1f6f0d7f3a10"
             }
             linux {
                 iconFile.set(project.file("icons/revenant.png"))

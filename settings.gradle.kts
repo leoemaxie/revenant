@@ -37,9 +37,13 @@ dependencyResolutionManagement {
 include(":core")
 include(":ui")
 
+// Plain JVM file access shared by the desktop app and the command line tool. Depends on `core` only.
+include(":adapters:jvm-files")
+
 // Thin entry points, one per platform. They only provide PlatformServices and call App().
 include(":apps:desktop")
 include(":apps:android")
+
 
 // Disabled for now: the web Playground needs the wasmJs targets in :core and :ui as well.
 // include(":apps:web")
