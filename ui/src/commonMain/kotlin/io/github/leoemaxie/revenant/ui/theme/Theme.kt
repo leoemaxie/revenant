@@ -49,16 +49,17 @@ private val LightColors =
         outline = Color(0xFFD3CCE2),
         mist = Color(0xFF1B1826),
         faded = Color(0xFF5B5473),
-        ectoplasm = Color(0xFF0B7A58),
+        ectoplasm = Color(0xFF086A4C),
         candle = Color(0xFF8F5200),
-        blood = Color(0xFFC12236),
-        lostLine = Color(0x26C12236),
-        keptLine = Color(0x1F0B7A58),
+        blood = Color(0xFFB01E31),
+        lostLine = Color(0x26B01E31),
+        keptLine = Color(0x1F086A4C),
     )
 
 /**
  * Revenant's palette. Call [use] once at the top of the UI with the system theme; every colour
- * read afterwards follows it. Body text meets WCAG AA contrast against [Background] in both schemes.
+ * read afterwards follows it. Every text colour meets WCAG AA contrast (4.5:1) on the background,
+ * surfaces, badge tints and notice tints in both schemes; the light accents were darkened to get there.
  */
 object Palette {
     private var scheme by mutableStateOf(DarkColors)

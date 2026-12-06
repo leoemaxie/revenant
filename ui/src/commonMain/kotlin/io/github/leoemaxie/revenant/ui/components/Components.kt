@@ -2,6 +2,7 @@
 
 package io.github.leoemaxie.revenant.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,27 +25,47 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -346,9 +369,26 @@ fun <T> Tabs(
     }
 }
 
+/** How a line in a [LineBlock] or [DiffBlock] differs, shown by a symbol as well as a colour. */
+enum class LineMark(
+    val symbol: String,
+    val spoken: String,
+) {
+    LOST("−", "lost"),
+    ADDED("+", "added"),
+    SAME(" ", "unchanged"),
+}
+
+/** One line of a comparison. */
+data class DiffLine(
+    val mark: LineMark,
+    val text: String,
+)
+
 /**
- * Shows note lines with removed lines highlighted. Long blocks are cut after [maxLines] with a
- * count of the remainder.
+ * Shows note lines. With [mark] set, each line carries that mark's symbol in its own column, so the
+ * meaning never depends on colour alone. Long blocks are cut after [maxLines] with a count of the
+ * remainder. The block has a content description such as "12 lost lines".
  */
 @Composable
 fun LineBlock(
@@ -356,6 +396,33 @@ fun LineBlock(
     highlight: Color,
     modifier: Modifier = Modifier,
     maxLines: Int = 40,
+    mark: LineMark? = null,
+) {
+    DiffBlock(
+        lines.map { DiffLine(mark ?: LineMark.SAME, it) },
+        modifier = modifier,
+        maxLines = maxLines,
+        showMarks = mark != null,
+        highlightFor = { highlight },
+        description =
+            when (mark) {
+                null, LineMark.SAME -> "${lines.size} lines"
+                else -> "${lines.size} ${mark.spoken} lines"
+            },
+    )
+}
+
+/**
+ * Shows a comparison, one line per row, with a symbol column for lost and added lines.
+ */
+@Composable
+fun DiffBlock(
+    lines: List<DiffLine>,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 60,
+    showMarks: Boolean = true,
+    highlightFor: (LineMark) -> Color = { defaultHighlight(it) },
+    description: String = diffDescription(lines),
 ) {
     Column(
         modifier =
@@ -364,14 +431,24 @@ fun LineBlock(
                 .clip(Rounded)
                 .background(Palette.Surface)
                 .border(1.dp, Palette.Outline, Rounded)
-                .padding(Spacing.M),
+                .padding(Spacing.M)
+                .semantics { contentDescription = description },
     ) {
         lines.take(maxLines).forEach { line ->
-            Txt(
-                text = line.ifEmpty { " " },
-                style = Type.Code,
-                modifier = Modifier.fillMaxWidth().background(highlight).padding(horizontal = Spacing.Xs),
-            )
+            Row(Modifier.fillMaxWidth().background(highlightFor(line.mark))) {
+                if (showMarks) {
+                    Txt(
+                        line.mark.symbol,
+                        Type.Code.copy(color = markColor(line.mark)),
+                        Modifier.width(MARK_COLUMN).padding(start = Spacing.Xs),
+                    )
+                }
+                Txt(
+                    text = line.text.ifEmpty { " " },
+                    style = Type.Code,
+                    modifier = Modifier.weight(1f).padding(horizontal = Spacing.Xs),
+                )
+            }
         }
         if (lines.size > maxLines) {
             Txt("and ${lines.size - maxLines} more lines", Type.Caption, Modifier.padding(top = Spacing.Xs))
@@ -379,8 +456,267 @@ fun LineBlock(
     }
 }
 
+private fun defaultHighlight(mark: LineMark): Color =
+    when (mark) {
+        LineMark.LOST -> Palette.LostLine
+        LineMark.ADDED -> Palette.KeptLine
+        LineMark.SAME -> Color.Transparent
+    }
+
+private fun markColor(mark: LineMark): Color =
+    when (mark) {
+        LineMark.LOST -> Palette.Blood
+        LineMark.ADDED -> Palette.Ectoplasm
+        LineMark.SAME -> Palette.Faded
+    }
+
+private fun diffDescription(lines: List<DiffLine>): String {
+    val lost = lines.count { it.mark == LineMark.LOST }
+    val added = lines.count { it.mark == LineMark.ADDED }
+    return "$lost lost lines and $added added lines"
+}
+
+/** A square check box with its label. The whole row toggles it. */
+@Composable
+fun CheckRow(
+    label: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    val interaction = rememberInteraction()
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedSmall)
+                .background(interaction.wash(Color.Transparent))
+                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
+                .toggleable(
+                    value = checked,
+                    interactionSource = interaction.source,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = onToggle,
+                ).padding(Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        Box(
+            Modifier
+                .padding(top = 2.dp)
+                .size(CHECK_SIZE)
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (checked) Palette.Ectoplasm else Color.Transparent)
+                .border(2.dp, if (checked) Palette.Ectoplasm else Palette.Faded, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) Txt("✓", Type.Caption.copy(color = Palette.Background, fontWeight = FontWeight.Bold, lineHeight = 14.sp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Txt(label, Type.Label)
+            content()
+        }
+    }
+}
+
+/** A setting that is on or off, with a one line explanation. */
+@Composable
+fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    enabled: Boolean = true,
+) {
+    val interaction = rememberInteraction()
+    val alpha = if (enabled) 1f else DISABLED_ALPHA
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedSmall)
+                .background(interaction.wash(Color.Transparent))
+                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
+                .toggleable(
+                    value = checked,
+                    interactionSource = interaction.source,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onChange,
+                ).padding(Spacing.S),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Txt(label, Type.Label.copy(color = Palette.Mist.copy(alpha = alpha)))
+            description?.let { Txt(it, Type.Caption) }
+        }
+        val track = if (checked) Palette.Ectoplasm else Palette.Outline
+        Box(
+            Modifier
+                .size(width = SWITCH_WIDTH, height = SWITCH_HEIGHT)
+                .clip(CircleShape)
+                .background(track.copy(alpha = track.alpha * alpha))
+                .padding(3.dp),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            Box(Modifier.size(SWITCH_HEIGHT - 6.dp).clip(CircleShape).background(Palette.Background))
+        }
+        Txt(if (checked) "On" else "Off", Type.Caption)
+    }
+}
+
+/**
+ * A one line text field in the app's style. [onFocusLost] runs when focus leaves, so a setting
+ * can save once the user finishes typing.
+ */
+@Composable
+fun TextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    label: String = placeholder,
+    onDone: () -> Unit = {},
+    onFocusLost: () -> Unit = {},
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = BUTTON_HEIGHT)
+                .clip(Rounded)
+                .background(Palette.Surface)
+                .border(if (focused) 2.dp else 1.dp, if (focused) Palette.Ectoplasm else Palette.Outline, Rounded)
+                .padding(horizontal = Spacing.M, vertical = Spacing.S),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, Type.Body.copy(color = Palette.Faded))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = Type.Body,
+            cursorBrush = SolidColor(Palette.Ectoplasm),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = label }
+                    .onFocusChanged { state ->
+                        if (focused && !state.isFocused) onFocusLost()
+                        focused = state.isFocused
+                    }.onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown && event.key == Key.Enter) {
+                            onDone()
+                            true
+                        } else {
+                            false
+                        }
+                    },
+        )
+    }
+}
+
+/** A small removable value, such as a file extension. */
+@Composable
+fun Chip(
+    label: String,
+    onRemove: (() -> Unit)?,
+) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(Palette.SurfaceRaised)
+            .border(1.dp, Palette.Outline, CircleShape)
+            .padding(start = Spacing.M, end = if (onRemove == null) Spacing.M else Spacing.Xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(label, Type.Label, Modifier.padding(vertical = Spacing.Xs))
+        if (onRemove != null) {
+            val interaction = rememberInteraction()
+            Box(
+                Modifier
+                    .padding(start = Spacing.Xs)
+                    .size(CHIP_REMOVE_SIZE)
+                    .clip(CircleShape)
+                    .background(interaction.wash(Color.Transparent))
+                    .border(interaction.ringWidth(), interaction.ringColor(), CircleShape)
+                    .pressable(interaction, true, Role.Button, onRemove)
+                    .semantics { contentDescription = "Remove $label" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt("×", Type.Label.copy(color = Palette.Faded))
+            }
+        }
+    }
+}
+
+/** Items laid out in rows that wrap, so buttons fit at any text size. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WrapRow(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        content()
+    }
+}
+
+/**
+ * A plain bar chart drawn with [Canvas], one bar per value with its label underneath. The chart
+ * has a content description that reads every value, so it is not only visual.
+ */
+@Composable
+fun BarChart(
+    values: List<Int>,
+    labels: List<String>,
+    modifier: Modifier = Modifier,
+    description: String,
+) {
+    val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val bar = Palette.Ectoplasm
+    val empty = Palette.Outline
+    Column(modifier.semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+            if (values.isEmpty()) return@Canvas
+            val slot = size.width / values.size
+            val width = slot * BAR_SHARE
+            values.forEachIndexed { index, value ->
+                val height = if (value == 0) 2f else size.height * value / max
+                drawRect(
+                    color = if (value == 0) empty else bar,
+                    topLeft = Offset(index * slot + (slot - width) / 2, size.height - height),
+                    size = Size(width, height),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            labels.forEach { label ->
+                Txt(label, Type.Caption.copy(textAlign = TextAlign.Center), Modifier.weight(1f), maxLines = 1)
+            }
+        }
+    }
+}
+
 private val BUTTON_HEIGHT = 36.dp
 private val NAV_HEIGHT = 40.dp
+private val MARK_COLUMN = 20.dp
+private val CHECK_SIZE = 18.dp
+private val SWITCH_WIDTH = 40.dp
+private val SWITCH_HEIGHT = 22.dp
+private val CHIP_REMOVE_SIZE = 24.dp
+private val CHART_HEIGHT = 96.dp
+private const val BAR_SHARE = 0.6f
 private const val DISABLED_ALPHA = 0.4f
 private const val BADGE_FILL_ALPHA = 0.15f
 private const val TAB_FILL_ALPHA = 0.16f

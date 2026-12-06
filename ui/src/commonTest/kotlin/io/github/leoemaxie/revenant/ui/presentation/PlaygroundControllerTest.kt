@@ -1,5 +1,6 @@
 package io.github.leoemaxie.revenant.ui.presentation
 
+import io.github.leoemaxie.revenant.core.engine.Fix
 import io.github.leoemaxie.revenant.core.model.FindingStatus
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import kotlin.test.Test
@@ -78,5 +79,25 @@ class PlaygroundControllerTest {
                 .status,
         )
         assertEquals(before, controller.state.value.laptopFiles)
+    }
+
+    @Test
+    fun undoReopensADismissedFinding() {
+        val controller = PlaygroundController(Scenario.CRASHED_SAVE)
+        controller.runToEnd()
+        val id =
+            controller.state.value.findings
+                .single()
+                .id
+
+        controller.dismiss(id)
+        controller.undo(id)
+
+        assertEquals(
+            FindingStatus.OPEN,
+            controller.state.value.findings
+                .single()
+                .status,
+        )
     }
 }

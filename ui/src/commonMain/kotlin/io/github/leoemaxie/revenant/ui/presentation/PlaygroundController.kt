@@ -1,9 +1,12 @@
 package io.github.leoemaxie.revenant.ui.presentation
 
+import io.github.leoemaxie.revenant.core.engine.Fix
+import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.engine.RestorePlan
 import io.github.leoemaxie.revenant.core.engine.RevenantEngine
 import io.github.leoemaxie.revenant.core.model.Finding
-import io.github.leoemaxie.revenant.core.model.FindingStatus
+import io.github.leoemaxie.revenant.core.model.Resolution
+import io.github.leoemaxie.revenant.core.model.ResolutionReason
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.simulation.SyncSimulator
 import io.github.leoemaxie.revenant.core.store.RevisionStore
@@ -66,18 +69,37 @@ class PlaygroundController(
         findingId: String,
         fix: Fix,
     ) {
-        val plan = engine.plan(findingId) ?: return
-        val text = if (fix == Fix.RESTORE) plan.restoreText else plan.mergedText ?: return
-        val status = if (fix == Fix.RESTORE) FindingStatus.RESTORED else FindingStatus.MERGED
-        engine.resolve(findingId, status, text)
-        simulator.device(Scenario.WATCHED_DEVICE).write(plan.finding.path, text)
+        FixChoice.of(fix)?.let { apply(findingId, it) }
+    }
+
+    /** Applies [choice] by writing to and deleting from the simulated laptop. */
+    fun apply(
+        findingId: String,
+        choice: FixChoice,
+    ) {
+        val action = engine.prepare(findingId, choice, simulator.nowMillis) ?: return
+        engine.commit(action)
+        val laptop = simulator.device(Scenario.WATCHED_DEVICE)
+        val path = action.writePath
+        val text = action.writeText
+        if (path != null && text != null) laptop.write(path, text)
+        action.deletePath?.let(laptop::delete)
         scanLaptop()
         refresh()
     }
 
-    /** Marks a finding as intentional. */
-    fun dismiss(findingId: String) {
-        engine.resolve(findingId, FindingStatus.DISMISSED, writtenText = null)
+    /** Marks a finding as resolved for [reason] without touching files. */
+    fun dismiss(
+        findingId: String,
+        reason: ResolutionReason = ResolutionReason.INTENTIONAL,
+    ) {
+        engine.dismiss(findingId, Resolution(reason, null, simulator.nowMillis))
+        refresh()
+    }
+
+    /** Reopens a dismissed finding. */
+    fun undo(findingId: String) {
+        engine.reopen(findingId)
         refresh()
     }
 

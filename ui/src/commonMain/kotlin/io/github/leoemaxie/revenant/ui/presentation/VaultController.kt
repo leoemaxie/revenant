@@ -1,79 +1,95 @@
 package io.github.leoemaxie.revenant.ui.presentation
 
+import io.github.leoemaxie.revenant.core.canary.CanaryState
 import io.github.leoemaxie.revenant.core.detect.DetectionPolicy
+import io.github.leoemaxie.revenant.core.engine.Fix
+import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.engine.RestorePlan
-import io.github.leoemaxie.revenant.core.engine.RevenantEngine
+import io.github.leoemaxie.revenant.core.engine.TimelineEntry
 import io.github.leoemaxie.revenant.core.model.Finding
 import io.github.leoemaxie.revenant.core.model.FindingStatus
-import io.github.leoemaxie.revenant.core.store.RevisionStore
-import io.github.leoemaxie.revenant.core.store.StoreCodec
-import io.github.leoemaxie.revenant.core.store.StoreFormatException
+import io.github.leoemaxie.revenant.core.model.Resolution
+import io.github.leoemaxie.revenant.core.model.ResolutionReason
+import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.core.stats.VaultStats
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
 import io.github.leoemaxie.revenant.ui.platform.VaultAccess
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-/** Summary of the most recent scan, for the status line. */
-data class ScanSummary(
-    val atMillis: Long,
-    val tracked: Int,
-    val changed: Int,
-    val skipped: Int,
-)
 
 /** Everything the vault screens render. */
 data class VaultUiState(
     val supportsVaults: Boolean,
+    val ready: Boolean = false,
     val vaultLabel: String? = null,
     val scanning: Boolean = false,
+    val paused: Boolean = false,
     val lastScan: ScanSummary? = null,
     val findings: List<Finding> = emptyList(),
     val message: String? = null,
+    val policy: DetectionPolicy = DetectionPolicy(),
+    val settings: AppSettings = AppSettings(),
+    val devices: List<CanaryState> = emptyList(),
 ) {
     val openFindings: Int get() = findings.count { it.status == FindingStatus.OPEN }
+
+    /** True when a vault is open and the user has not yet answered the canary question. */
+    val canaryQuestionPending: Boolean get() = vaultLabel != null && !settings.canaryAsked
 }
 
-/** The two ways a finding can be fixed by writing to the file. */
-enum class Fix { RESTORE, MERGE }
-
 /**
- * Watches the user's vault: polls it, runs the engine, persists history and applies fixes.
+ * Drives the vault screens: polls the vault through its [VaultSession] and turns results into
+ * screen state and messages. Scanning, saving and fixing live in the session, so the tray and
+ * background workers can do them without this controller.
  *
- * All engine access runs on [engineDispatcher], which must be serial because the engine is not
- * thread safe. The default is a single threaded view of [Dispatchers.Default].
+ * @param pollIntervalMillis overrides the interval from the settings, for tests.
+ * @param openSession how a vault becomes a session. The default shares one per vault per process.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class VaultController(
     private val services: PlatformServices,
     private val scope: CoroutineScope,
-    private val policy: DetectionPolicy = DetectionPolicy(),
-    private val pollIntervalMillis: Long = DEFAULT_POLL_INTERVAL_MILLIS,
-    private val engineDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1),
+    private val pollIntervalMillis: Long? = null,
+    private val openSession: suspend (VaultAccess) -> VaultSession = { Sessions.open(it, services) },
 ) {
     private val mutableState = MutableStateFlow(VaultUiState(supportsVaults = services.supportsVaults))
+    private val mutableSelection = MutableStateFlow<String?>(null)
 
     /** The current screen state. */
     val state: StateFlow<VaultUiState> = mutableState.asStateFlow()
 
-    private var engine = RevenantEngine(RevisionStore(policy.revisionsPerFile), policy)
-    private var vault: VaultAccess? = null
-    private var pollJob: Job? = null
+    /** A finding the screens should open, for example after a notification was clicked. */
+    val selection: StateFlow<String?> = mutableSelection.asStateFlow()
 
-    /** Reopens the previous vault, if any, and starts watching it. */
+    /** The open session, or null before a vault is chosen. */
+    var session: VaultSession? = null
+        private set
+
+    private var pollJob: Job? = null
+    private var collectJob: Job? = null
+
+    private var started = false
+
+    /**
+     * Reopens the previous vault, if any, and starts watching it. Calling it again does nothing, so
+     * a platform can start watching before the window exists.
+     */
     fun start() {
-        scope.launch { services.restoreVault()?.let { attach(it) } }
+        if (started) return
+        started = true
+        scope.launch {
+            val restored = runCatchingUserAction("Could not reopen the notes folder") { services.restoreVault() }
+            restored?.let { attach(it) }
+            mutableState.update { it.copy(ready = true) }
+        }
     }
 
     /** Lets the user choose a vault folder and starts watching it. */
@@ -89,107 +105,218 @@ class VaultController(
         scope.launch { scanOnce() }
     }
 
+    /** Stops or resumes polling. Fixes still work while paused. */
+    fun setPaused(paused: Boolean) {
+        mutableState.update { it.copy(paused = paused) }
+    }
+
     /** Clears the transient message. */
     fun dismissMessage() {
         mutableState.update { it.copy(message = null) }
+        session?.clearProblem()
+    }
+
+    /** Asks the screens to open the finding with [findingId]. */
+    fun openFinding(findingId: String?) {
+        mutableSelection.value = findingId
     }
 
     /** Prepares the restore and merge options for a finding. */
-    suspend fun plan(findingId: String): RestorePlan? = withContext(engineDispatcher) { engine.plan(findingId) }
+    suspend fun plan(findingId: String): RestorePlan? = session?.plan(findingId)
 
-    /** Writes the chosen [fix] for a finding to the vault and marks it resolved. */
+    /** Writes the chosen [fix] for a finding to the vault. */
     fun apply(
         findingId: String,
         fix: Fix,
     ) {
+        FixChoice.of(fix)?.let { apply(findingId, it) }
+    }
+
+    /** Writes the chosen fix for a finding to the vault and marks it resolved. */
+    fun apply(
+        findingId: String,
+        choice: FixChoice,
+    ) {
         scope.launch {
-            val target = vault ?: return@launch
-            val plan = plan(findingId) ?: return@launch
-            val text =
-                when (fix) {
-                    Fix.RESTORE -> plan.restoreText
-                    Fix.MERGE -> plan.mergedText ?: return@launch
-                }
-            val status = if (fix == Fix.RESTORE) FindingStatus.RESTORED else FindingStatus.MERGED
-            // Register the expected content before writing, so a scan that runs between the write
-            // and the bookkeeping does not report our own write as an overwrite.
-            withContext(engineDispatcher) { engine.resolve(findingId, status, text) }
-            val written =
-                runCatchingUserAction("Could not write ${plan.finding.path}") {
-                    target.write(plan.finding.path, text)
-                    true
-                }
-            if (written != true) {
-                withContext(engineDispatcher) { engine.resolve(findingId, FindingStatus.OPEN, writtenText = null) }
-                persistAndPublish()
-                return@launch
-            }
-            persistAndPublish(message = "${plan.finding.path} was ${status.resolutionLabel()?.lowercase()}.")
+            val current = session ?: return@launch
+            val result = runCatchingUserAction("Could not apply the fix") { current.apply(findingId, choice) } ?: return@launch
+            mutableState.update { it.copy(message = messageFor(result)) }
         }
     }
 
-    /** Marks a finding as an intentional change. Nothing is written to the vault. */
-    fun dismiss(findingId: String) {
+    /**
+     * Marks a finding as resolved without writing anything. With [stopWatching], the file is no
+     * longer watched.
+     */
+    fun dismiss(
+        findingId: String,
+        reason: ResolutionReason = ResolutionReason.INTENTIONAL,
+        stopWatching: Boolean = false,
+    ) {
         scope.launch {
-            withContext(engineDispatcher) { engine.resolve(findingId, FindingStatus.DISMISSED, writtenText = null) }
-            persistAndPublish()
+            val current = session ?: return@launch
+            val note = if (stopWatching) "Stopped watching this file" else null
+            runCatchingUserAction("Could not update the finding") {
+                current.dismiss(findingId, Resolution(reason, note, services.nowMillis()), stopWatching)
+            }
         }
+    }
+
+    /** Reopens a finding that was dismissed. */
+    fun undo(findingId: String) {
+        scope.launch {
+            val current = session ?: return@launch
+            val reopened = runCatchingUserAction("Could not reopen the finding") { current.reopen(findingId) }
+            if (reopened == null) mutableState.update { it.copy(message = "That fix wrote to the note, so it cannot be undone here.") }
+        }
+    }
+
+    /** Changes detection settings and saves them. */
+    fun updatePolicy(transform: (DetectionPolicy) -> DetectionPolicy) {
+        scope.launch {
+            val current = session ?: return@launch
+            runCatchingUserAction("That setting is not valid") { current.updatePolicy(transform) }
+        }
+    }
+
+    /** Changes the other settings and saves them. */
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        scope.launch {
+            val current = session ?: return@launch
+            runCatchingUserAction("Could not save settings") { current.updateSettings(transform) }
+            if (pollIntervalMillis == null) restartPolling()
+        }
+    }
+
+    /** Records the answer to the one time canary question. */
+    fun answerCanary(enable: Boolean) {
+        scope.launch {
+            val current = session ?: return@launch
+            runCatchingUserAction("Could not save settings") {
+                current.updateSettings { it.copy(canaryEnabled = enable, canaryAsked = true) }
+            }
+            if (enable) scanOnce()
+        }
+    }
+
+    /** Every tracked note, for the All notes list. */
+    suspend fun trackedPaths(): List<VaultPath> = session?.trackedPaths().orEmpty()
+
+    /** Every stored version of [path]. */
+    suspend fun timeline(path: VaultPath): List<TimelineEntry> = session?.timeline(path).orEmpty()
+
+    /** The text of one stored version. */
+    suspend fun revisionText(
+        path: VaultPath,
+        revisionId: String,
+    ): String? = session?.revisionText(path, revisionId)
+
+    /** Writes an earlier version of [path] back. */
+    fun restoreRevision(
+        path: VaultPath,
+        revisionId: String,
+    ) {
+        scope.launch {
+            val current = session ?: return@launch
+            val result = runCatchingUserAction("Could not restore that version") { current.restoreRevision(path, revisionId) }
+            result?.let { outcome -> mutableState.update { it.copy(message = messageFor(outcome)) } }
+        }
+    }
+
+    /** Notes to check first after a sync rollback. */
+    suspend fun suspects(findingId: String): List<VaultPath> = session?.suspects(findingId).orEmpty()
+
+    /** Numbers for the health page, or null before a vault is open. */
+    suspend fun stats(): VaultStats? = session?.stats()
+
+    /** True once the first run walkthrough was finished or skipped. */
+    suspend fun walkthroughDone(): Boolean = services.storage.load(WALKTHROUGH_KEY) == DONE
+
+    /** Remembers that the walkthrough was finished or skipped. */
+    fun finishWalkthrough() {
+        scope.launch { runCatchingUserAction("Could not save settings") { services.storage.save(WALKTHROUGH_KEY, DONE) } }
     }
 
     private suspend fun attach(access: VaultAccess) {
         pollJob?.cancel()
-        vault = access
-        engine = RevenantEngine(loadStore(access), policy)
-        mutableState.update { it.copy(vaultLabel = access.label, findings = engine.store.findings()) }
+        collectJob?.cancel()
+        val opened = runCatchingUserAction("Could not open ${access.label}") { openSession(access) } ?: return
+        session = opened
+        mutableState.update { it.copy(vaultLabel = access.label, message = opened.problem.value ?: it.message) }
+        collectJob =
+            scope.launch {
+                launch {
+                    combine(
+                        opened.findings,
+                        opened.lastScan,
+                        opened.policy,
+                        opened.settings,
+                        opened.devices,
+                    ) { findings, scan, policy, settings, devices ->
+                        UiSnapshot(findings, scan, policy, settings, devices)
+                    }.collect { snapshot ->
+                        mutableState.update {
+                            it.copy(
+                                findings = snapshot.findings,
+                                lastScan = snapshot.scan,
+                                policy = snapshot.policy,
+                                settings = snapshot.settings,
+                                devices = snapshot.devices,
+                            )
+                        }
+                    }
+                }
+                launch {
+                    opened.problem.collect { problem ->
+                        if (problem != null) mutableState.update { it.copy(message = problem) }
+                    }
+                }
+            }
+        restartPolling()
+    }
+
+    private fun restartPolling() {
+        val current = session ?: return
+        pollJob?.cancel()
         pollJob =
             scope.launch {
                 while (isActive) {
-                    scanOnce()
-                    delay(pollIntervalMillis)
+                    if (!mutableState.value.paused) scanOnce()
+                    delay(pollIntervalMillis ?: current.settings.value.pollIntervalMillis)
                 }
             }
     }
 
-    private suspend fun loadStore(access: VaultAccess): RevisionStore {
-        val snapshot = services.storage.load(storageKey(access)) ?: return RevisionStore(policy.revisionsPerFile)
-        return try {
-            withContext(engineDispatcher) { StoreCodec.decode(snapshot, policy.revisionsPerFile) }
-        } catch (error: StoreFormatException) {
-            services.storage.save(storageKey(access) + BACKUP_SUFFIX, snapshot)
-            mutableState.update {
-                it.copy(
-                    message = "Saved history was unreadable and has been reset. ${error.message}",
-                )
-            }
-            RevisionStore(policy.revisionsPerFile)
-        }
-    }
-
     private suspend fun scanOnce() {
-        val target = vault ?: return
+        val current = session ?: return
         if (mutableState.value.scanning) return
         mutableState.update { it.copy(scanning = true) }
         try {
-            val files = runCatchingUserAction("Could not read ${target.label}") { target.readAll(policy) } ?: return
-            val report = withContext(engineDispatcher) { engine.scan(files, services.nowMillis()) }
-            val summary = ScanSummary(report.scannedAtMillis, report.tracked, report.changed.size, report.skipped.size)
-            val dirty = report.baselined.isNotEmpty() || report.changed.isNotEmpty() || report.newFindings.isNotEmpty()
-            if (dirty) persist(target)
-            mutableState.update { it.copy(lastScan = summary, findings = engine.store.findings()) }
+            runCatchingUserAction("Could not read ${current.access.label}") { current.scanOnce() }
         } finally {
             mutableState.update { it.copy(scanning = false) }
         }
     }
 
-    private suspend fun persistAndPublish(message: String? = null) {
-        vault?.let { persist(it) }
-        mutableState.update { it.copy(findings = engine.store.findings(), message = message ?: it.message) }
-    }
+    private fun messageFor(result: ApplyResult): String? =
+        when (result) {
+            is ApplyResult.Written -> {
+                val done = "${result.path} was ${result.reason.label().lowercase()}."
+                if (result.leftBehind != null) {
+                    "$done The copy ${result.leftBehind} could not be removed and is still there."
+                } else {
+                    done
+                }
+            }
 
-    private suspend fun persist(target: VaultAccess) {
-        val snapshot = withContext(engineDispatcher) { StoreCodec.encode(engine.store) }
-        runCatchingUserAction("Could not save history") { services.storage.save(storageKey(target), snapshot) }
-    }
+            is ApplyResult.Failed -> {
+                result.message
+            }
+
+            ApplyResult.NothingToDo -> {
+                null
+            }
+        }
 
     /** Runs [block] and turns a failure into a message for the user instead of a crash. */
     private suspend fun <T> runCatchingUserAction(
@@ -207,10 +334,17 @@ class VaultController(
             null
         }
 
-    private fun storageKey(access: VaultAccess): String = "store:${access.id}"
+    private class UiSnapshot(
+        val findings: List<Finding>,
+        val scan: ScanSummary?,
+        val policy: DetectionPolicy,
+        val settings: AppSettings,
+        val devices: List<CanaryState>,
+    )
 
     companion object {
-        const val DEFAULT_POLL_INTERVAL_MILLIS: Long = 4_000L
-        private const val BACKUP_SUFFIX = ":unreadable-backup"
+        const val DEFAULT_POLL_INTERVAL_MILLIS: Long = AppSettings.DEFAULT_POLL_INTERVAL_MILLIS
+        private const val WALKTHROUGH_KEY = "app:walkthrough"
+        private const val DONE = "done"
     }
 }

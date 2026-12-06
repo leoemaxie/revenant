@@ -1,6 +1,7 @@
 package io.github.leoemaxie.revenant.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,10 +26,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.leoemaxie.revenant.core.engine.Fix
+import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.model.Finding
+import io.github.leoemaxie.revenant.core.model.FindingStatus
+import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.text.splitLines
 import io.github.leoemaxie.revenant.ui.components.ActionButton
@@ -39,9 +55,11 @@ import io.github.leoemaxie.revenant.ui.components.NavItem
 import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.VerticalDivider
+import io.github.leoemaxie.revenant.ui.components.WrapRow
 import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
 import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.presentation.relativeTime
+import io.github.leoemaxie.revenant.ui.presentation.sortedForDisplay
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
@@ -59,8 +77,11 @@ private val DetailMaxWidth = 880.dp
  * A page with a header, a list of findings and a detail pane. Side by side on wide windows with
  * a divider between them; on narrow windows the detail replaces the list and offers a way back.
  *
- * [listHeader] sits above the list and [detailExtras] above the detail, for screens that have
- * more to show than findings. [toolbar] holds the page's actions beside the title.
+ * Keyboard: `J` and `K` move through findings, `Enter` confirms, `R` restores and `M` merges after a
+ * confirmation, `D` shows the dismiss reasons, and `Esc` goes back.
+ *
+ * [requestedId] opens a finding from outside, for example a notification; [onRequestHandled] is
+ * called once it is shown.
  */
 @Composable
 fun FindingsPane(
@@ -71,16 +92,94 @@ fun FindingsPane(
     nowMillis: Long,
     modifier: Modifier = Modifier,
     emptyMessage: String = "No hauntings. Every note is as you left it.",
+    requestedId: String? = null,
+    onRequestHandled: () -> Unit = {},
     toolbar: @Composable RowScope.() -> Unit = {},
     notice: @Composable () -> Unit = {},
     listHeader: @Composable () -> Unit = {},
     detailExtras: @Composable () -> Unit = {},
 ) {
     var selectedId by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Fix?>(null) }
+    var dismissMenuOpen by remember { mutableStateOf(false) }
     val selected = findings.firstOrNull { it.id == selectedId }
+    val ordered = findings.sortedForDisplay()
+    val focus = remember { FocusRequester() }
 
-    BoxWithConstraints(modifier) {
+    fun select(id: String?) {
+        selectedId = id
+        confirm = null
+        dismissMenuOpen = false
+    }
+
+    fun move(step: Int) {
+        if (ordered.isEmpty()) return
+        val index = ordered.indexOfFirst { it.id == selectedId }
+        val next = if (index < 0) 0 else (index + step).coerceIn(0, ordered.lastIndex)
+        select(ordered[next].id)
+    }
+
+    fun confirmPending() {
+        val fix = confirm ?: return
+        val target = selected ?: return
+        FixChoice.of(fix)?.let { actions.apply(target.id, it) }
+        confirm = null
+    }
+
+    LaunchedEffect(requestedId) {
+        if (requestedId != null && findings.any { it.id == requestedId }) {
+            select(requestedId)
+            onRequestHandled()
+        }
+    }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
+    BoxWithConstraints(
+        modifier
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) {
+                    return@onKeyEvent false
+                }
+                val open = selected?.status == FindingStatus.OPEN
+                when (event.key) {
+                    Key.J, Key.DirectionDown -> move(1)
+                    Key.K, Key.DirectionUp -> move(-1)
+                    Key.Enter -> if (confirm != null) confirmPending() else if (selected == null) move(0)
+                    Key.R -> if (open) confirm = Fix.RESTORE
+                    Key.M -> if (open) confirm = Fix.MERGE
+                    Key.D -> if (open) dismissMenuOpen = !dismissMenuOpen
+                    Key.Escape -> {
+                        when {
+                            confirm != null -> confirm = null
+                            dismissMenuOpen -> dismissMenuOpen = false
+                            selectedId != null -> select(null)
+                            else -> return@onKeyEvent false
+                        }
+                    }
+
+                    else -> return@onKeyEvent false
+                }
+                true
+            }.focusRequester(focus)
+            .focusable(),
+    ) {
         val wide = maxWidth >= TwoPaneWidth
+        val detail: @Composable (Finding) -> Unit = { finding ->
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                confirm?.let { fix ->
+                    ConfirmBar(fix, finding.path, onConfirm = { confirmPending() }, onCancel = { confirm = null })
+                }
+                FindingDetail(
+                    finding,
+                    actions,
+                    nowMillis,
+                    allFindings = findings,
+                    onOpenFinding = { select(it) },
+                    dismissMenuOpen = dismissMenuOpen,
+                    onDismissMenuChange = { dismissMenuOpen = it },
+                )
+            }
+        }
         Column(Modifier.fillMaxSize()) {
             if (wide || selected == null) {
                 PageHeader(title, subtitle, compact = !wide, toolbar = toolbar)
@@ -99,7 +198,7 @@ fun FindingsPane(
                     ) {
                         listHeader()
                         if (findings.isNotEmpty()) {
-                            FindingList(findings, selectedId, nowMillis, { selectedId = it.id })
+                            FindingList(findings, selectedId, nowMillis, { select(it.id) })
                         }
                     }
                     VerticalDivider()
@@ -117,7 +216,7 @@ fun FindingsPane(
                         ) {
                             detailExtras()
                             if (selected != null) {
-                                FindingDetail(selected, actions, nowMillis)
+                                detail(selected)
                             } else {
                                 EmptyDetail(
                                     if (findings.isEmpty()) emptyMessage else "Select a haunting to see what was lost.",
@@ -131,8 +230,8 @@ fun FindingsPane(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
-                    ActionButton("Back to list", onClick = { selectedId = null }, kind = ButtonKind.QUIET)
-                    FindingDetail(selected, actions, nowMillis)
+                    ActionButton("Back to list", onClick = { select(null) }, kind = ButtonKind.QUIET)
+                    detail(selected)
                 }
             } else {
                 Column(
@@ -140,7 +239,7 @@ fun FindingsPane(
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
                     listHeader()
-                    FindingList(findings, selectedId, nowMillis, { selectedId = it.id }, emptyMessage = emptyMessage)
+                    FindingList(findings, selectedId, nowMillis, { select(it.id) }, emptyMessage = emptyMessage)
                     detailExtras()
                 }
             }
@@ -148,13 +247,52 @@ fun FindingsPane(
     }
 }
 
+/** Asks before a keyboard shortcut writes to a note. */
+@Composable
+private fun ConfirmBar(
+    fix: Fix,
+    path: VaultPath,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val verb = if (fix == Fix.MERGE) "Merge both versions into" else "Restore"
+    NoticeBar(
+        "$verb $path? Press Enter to confirm or Esc to cancel.",
+        Palette.Candle,
+    ) {
+        ActionButton("Confirm", onClick = onConfirm, kind = ButtonKind.PRIMARY)
+        ActionButton("Cancel", onClick = onCancel, kind = ButtonKind.QUIET)
+    }
+}
+
+/** A tinted strip with a sentence and some buttons, for messages and questions. */
+@Composable
+fun NoticeBar(
+    text: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    buttons: @Composable () -> Unit,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(tint.copy(alpha = NOTICE_ALPHA))
+            .padding(Spacing.M),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        Txt(text, Type.Body.copy(color = Palette.Mist))
+        WrapRow { buttons() }
+    }
+}
+
 /** The page title, a one line description, and the page's actions. */
 @Composable
-private fun PageHeader(
+fun PageHeader(
     title: String,
     subtitle: String,
     compact: Boolean,
-    toolbar: @Composable RowScope.() -> Unit,
+    toolbar: @Composable RowScope.() -> Unit = {},
 ) {
     if (compact) {
         Column(
@@ -184,7 +322,7 @@ private fun PageHeader(
 
 /** The calm placeholder shown in the detail pane when nothing is selected. */
 @Composable
-private fun EmptyDetail(message: String) {
+fun EmptyDetail(message: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -201,9 +339,21 @@ fun VaultScreen(
     controller: VaultController,
     nowMillis: () -> Long,
     modifier: Modifier = Modifier,
+    onOpenTimeline: ((VaultPath) -> Unit)? = null,
 ) {
     val state by controller.state.collectAsState()
-    val actions = remember(controller) { FindingActions(controller::plan, controller::apply, controller::dismiss) }
+    val requested by controller.selection.collectAsState()
+    val actions =
+        remember(controller, onOpenTimeline) {
+            FindingActions(
+                plan = controller::plan,
+                apply = { id, choice -> controller.apply(id, choice) },
+                dismiss = { id, reason, stopWatching -> controller.dismiss(id, reason, stopWatching) },
+                undo = controller::undo,
+                suspects = controller::suspects,
+                openTimeline = onOpenTimeline,
+            )
+        }
     val label = state.vaultLabel
     val scan = state.lastScan
 
@@ -217,6 +367,10 @@ fun VaultScreen(
             label == null -> {
                 "Choose the folder your notes sync to. Revenant keeps local copies and warns you when a sync " +
                     "silently replaces newer text. Nothing leaves this device."
+            }
+
+            state.paused -> {
+                "Watching $label is paused."
             }
 
             state.scanning -> {
@@ -240,30 +394,39 @@ fun VaultScreen(
         actions = actions,
         nowMillis = nowMillis(),
         modifier = modifier,
+        requestedId = requested,
+        onRequestHandled = { controller.openFinding(null) },
         toolbar = {
             if (state.supportsVaults) {
                 if (label == null) {
                     ActionButton("Choose folder", onClick = controller::chooseVault, kind = ButtonKind.PRIMARY)
                 } else {
                     ActionButton("Scan now", onClick = controller::scanNow)
-                    ActionButton("Change folder", onClick = controller::chooseVault, kind = ButtonKind.QUIET)
+                    ActionButton(
+                        if (state.paused) "Resume" else "Pause",
+                        onClick = { controller.setPaused(!state.paused) },
+                        kind = ButtonKind.QUIET,
+                    )
                 }
             }
         },
         notice = {
-            state.message?.let { message ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.M)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Palette.Candle.copy(alpha = NOTICE_ALPHA))
-                        .padding(start = Spacing.M),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    Txt(message, Type.Caption.copy(color = Palette.Candle), Modifier.weight(1f))
-                    ActionButton("OK", onClick = controller::dismissMessage, kind = ButtonKind.QUIET)
+            Column(Modifier.padding(bottom = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                state.message?.let { message ->
+                    NoticeBar(message, Palette.Candle) {
+                        ActionButton("OK", onClick = controller::dismissMessage, kind = ButtonKind.QUIET)
+                    }
+                }
+                if (state.canaryQuestionPending) {
+                    NoticeBar(
+                        "Add a small Revenant file to this folder? Each device updates its own counter. If a " +
+                            "counter ever goes backwards, your sync tool served old data. You can turn this off " +
+                            "in Settings.",
+                        Palette.Ectoplasm,
+                    ) {
+                        ActionButton("Turn on", onClick = { controller.answerCanary(true) }, kind = ButtonKind.PRIMARY)
+                        ActionButton("Not now", onClick = { controller.answerCanary(false) }, kind = ButtonKind.QUIET)
+                    }
                 }
             }
         },
@@ -281,8 +444,10 @@ fun PlaygroundScreen(
         remember(controller) {
             FindingActions(
                 plan = { id -> controller.plan(id) },
-                apply = controller::apply,
-                dismiss = controller::dismiss,
+                apply = { id, choice -> controller.apply(id, choice) },
+                dismiss = { id, reason, _ -> controller.dismiss(id, reason) },
+                undo = controller::undo,
+                canStopWatching = false,
             )
         }
 

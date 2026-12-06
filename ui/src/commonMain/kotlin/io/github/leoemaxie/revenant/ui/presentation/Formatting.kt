@@ -1,8 +1,11 @@
 package io.github.leoemaxie.revenant.ui.presentation
 
 import io.github.leoemaxie.revenant.core.model.Finding
+import io.github.leoemaxie.revenant.core.model.FindingKind
 import io.github.leoemaxie.revenant.core.model.FindingStatus
+import io.github.leoemaxie.revenant.core.model.ResolutionReason
 import io.github.leoemaxie.revenant.core.model.Severity
+import io.github.leoemaxie.revenant.core.model.Signal
 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val SECONDS_PER_MINUTE = 60L
@@ -44,12 +47,54 @@ fun FindingStatus.resolutionLabel(): String? =
         FindingStatus.DISMISSED -> "Dismissed"
     }
 
+/** A short label for why a finding was resolved. */
+fun ResolutionReason.label(): String =
+    when (this) {
+        ResolutionReason.RESTORED -> "Restored"
+        ResolutionReason.MERGED -> "Merged"
+        ResolutionReason.PARTIAL_RESTORE -> "Partly restored"
+        ResolutionReason.INTENTIONAL -> "Intentional"
+        ResolutionReason.FALSE_ALARM -> "False alarm"
+        ResolutionReason.ALREADY_FIXED -> "Already fixed"
+        ResolutionReason.FOUND_ELSEWHERE -> "Found elsewhere"
+        ResolutionReason.CONFLICT_MERGED -> "Merged into original"
+        ResolutionReason.KEPT_ORIGINAL -> "Kept original"
+        ResolutionReason.KEPT_COPY -> "Kept copy"
+    }
+
+/** The label of a resolved finding, preferring its reason, or null while it is open. */
+fun Finding.resolutionLabel(): String? =
+    if (status == FindingStatus.OPEN) null else resolution?.reason?.label() ?: status.resolutionLabel()
+
+/** True when the user can undo how this finding was resolved. */
+fun Finding.canUndo(): Boolean =
+    status != FindingStatus.OPEN && (resolution?.reason?.undoable ?: (status == FindingStatus.DISMISSED))
+
 /** One line summary of what was lost, for list rows. */
 fun Finding.lossSummary(): String =
-    when (val count = lostLines.size) {
-        0 -> "No text lost"
-        1 -> "1 line lost"
-        else -> "$count lines lost"
+    when (kind) {
+        FindingKind.SYNC_ROLLBACK -> {
+            signals
+                .filterIsInstance<Signal.CanaryWentBackwards>()
+                .firstOrNull()
+                ?.let { "Counter went from ${it.from} to ${it.to}" } ?: "Counter went backwards"
+        }
+
+        FindingKind.CONFLICT_COPY -> {
+            when (val count = lostLines.size) {
+                0 -> "Copy adds nothing new"
+                1 -> "1 line only in the copy"
+                else -> "$count lines only in the copy"
+            }
+        }
+
+        else -> {
+            when (val count = lostLines.size) {
+                0 -> "No text lost"
+                1 -> "1 line lost"
+                else -> "$count lines lost"
+            }
+        }
     }
 
 /** Open findings first, most severe first, then newest first. */
@@ -59,3 +104,24 @@ fun List<Finding>.sortedForDisplay(): List<Finding> =
             .thenByDescending { it.severity }
             .thenByDescending { it.detectedAtMillis },
     )
+
+/** The notification choice for a minimum severity, as shown in Settings. */
+fun notificationLabel(minimum: Severity?): String =
+    when (minimum) {
+        null -> "Off"
+        Severity.HIGH -> "High only"
+        Severity.MEDIUM -> "Medium and high"
+        Severity.LOW -> "All"
+    }
+
+/** A scan interval in plain words, such as "4 seconds". */
+fun intervalLabel(millis: Long): String {
+    val seconds = millis / MILLIS_PER_SECOND
+    return if (seconds == 1L) "1 second" else "$seconds seconds"
+}
+
+/** A byte count in MiB, such as "5 MiB". */
+fun mebibytesLabel(bytes: Int): String = "${bytes / BYTES_PER_MEBIBYTE} MiB"
+
+/** Bytes in one MiB. */
+const val BYTES_PER_MEBIBYTE: Int = 1_048_576
