@@ -1,7 +1,6 @@
 package io.github.leoemaxie.revenant.desktop
 
-import io.github.leoemaxie.revenant.core.canary.CanaryFormat
-import io.github.leoemaxie.revenant.files.AtomicFileWriter
+import io.github.leoemaxie.revenant.files.DeviceIdFile
 import io.github.leoemaxie.revenant.ui.platform.HistoryProtection
 import io.github.leoemaxie.revenant.ui.platform.Notice
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
@@ -13,32 +12,12 @@ import io.github.leoemaxie.revenant.ui.platform.VaultAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Path
-import java.security.SecureRandom
 import java.time.Instant
 import java.time.ZoneId
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 import kotlin.io.path.Path
-import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
-import kotlin.io.path.readText
-
-/** Keeps this install's random device id in a file, creating it on first use. */
-object DeviceIdFile {
-    private const val BYTES = 8
-
-    /** The id in [file], or a new one from [SecureRandom] written there. Never derived from hardware. */
-    fun loadOrCreate(file: Path): String {
-        if (file.exists()) {
-            val saved = file.readText().trim()
-            if (CanaryFormat.isValidDeviceId(saved)) return saved
-        }
-        val bytes = ByteArray(BYTES).also(SecureRandom()::nextBytes)
-        val id = bytes.joinToString("") { "%02x".format(it) }
-        AtomicFileWriter.writeText(file, id + "\n")
-        return id
-    }
-}
 
 /**
  * Desktop implementation of the platform services. State lives in `~/.revenant`.

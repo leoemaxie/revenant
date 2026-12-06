@@ -129,6 +129,27 @@ class CliTest {
     }
 
     @Test
+    fun aCanaryGoingBackIsReportedWithTheCanaryFlag() {
+        val other = "3f9a1c22b7e04d18"
+        val canaries = folder.resolve(".revenant/canary").also { Files.createDirectories(it) }
+
+        fun canary(counter: Long) =
+            canaries
+                .resolve("$other.txt")
+                .writeText("revenant-canary 1\ndevice: $other\nlabel: Phone\ncounter: $counter\nwritten: 1\n")
+        write("plan.md", "a\n", 1)
+        canary(5)
+        assertEquals(ExitCode.CLEAN, cli("scan", folder.toString(), "--canary").code)
+        assertTrue(Files.list(canaries).use { it.count() } == 2L)
+
+        canary(3)
+        val scan = cli("scan", folder.toString(), "--canary", "--json")
+
+        assertEquals(ExitCode.OPEN_FINDINGS, scan.code)
+        assertTrue("\"kind\":\"SYNC_ROLLBACK\"" in scan.out, scan.out)
+    }
+
+    @Test
     fun historyListsVersions() {
         write("plan.md", "a\n", 1)
         cli("scan", folder.toString())

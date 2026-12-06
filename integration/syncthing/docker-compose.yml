@@ -1,0 +1,35 @@
+# Two Syncthing devices sharing one folder, for Revenant's integration tests. See docs/integration.md.
+# The image is pinned to a minor release; update it on purpose and record what changed.
+services:
+  syncthing-a:
+    image: syncthing/syncthing:1.29
+    container_name: revenant-syncthing-a
+    hostname: syncthing-a
+    environment:
+      PUID: "${HOST_UID:-1000}"
+      PGID: "${HOST_GID:-1000}"
+      STGUIAPIKEY: "${API_KEY_A:?set API_KEY_A}"
+      STGUIADDRESS: "0.0.0.0:8384"
+    volumes:
+      - ./work/a:/var/syncthing
+    ports:
+      - "127.0.0.1:18384:8384"
+    networks: [sync]
+
+  syncthing-b:
+    image: syncthing/syncthing:1.29
+    container_name: revenant-syncthing-b
+    hostname: syncthing-b
+    environment:
+      PUID: "${HOST_UID:-1000}"
+      PGID: "${HOST_GID:-1000}"
+      STGUIAPIKEY: "${API_KEY_B:?set API_KEY_B}"
+      STGUIADDRESS: "0.0.0.0:8384"
+    volumes:
+      - ./work/b:/var/syncthing
+    ports:
+      - "127.0.0.1:28384:8384"
+    networks: [sync]
+
+networks:
+  sync: {}

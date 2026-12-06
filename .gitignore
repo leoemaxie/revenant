@@ -24,3 +24,6 @@ out/
 
 # Personal drafts
 docs/contest-essay.md
+
+# Integration test scratch space
+integration/syncthing/work/

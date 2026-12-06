@@ -2,6 +2,7 @@ package io.github.leoemaxie.revenant.desktop
 
 import io.github.leoemaxie.revenant.core.detect.DetectionPolicy
 import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.files.DeviceIdFile
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path

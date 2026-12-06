@@ -1,5 +1,6 @@
 package io.github.leoemaxie.revenant.cli
 
+import io.github.leoemaxie.revenant.core.canary.CanaryFormat
 import io.github.leoemaxie.revenant.core.detect.DetectionPolicy
 import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.engine.RevenantEngine
@@ -12,6 +13,7 @@ import io.github.leoemaxie.revenant.core.store.RevisionStore
 import io.github.leoemaxie.revenant.core.store.StoreCodec
 import io.github.leoemaxie.revenant.core.store.StoreFormatException
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
+import io.github.leoemaxie.revenant.files.DeviceIdFile
 import io.github.leoemaxie.revenant.files.FileStateStore
 import io.github.leoemaxie.revenant.files.FileTreeReader
 import io.github.leoemaxie.revenant.files.InstanceLock
@@ -43,7 +45,7 @@ internal class Arguments(
     val options: Map<String, String>,
 ) {
     companion object {
-        private val FLAGS = setOf("--json", "--all", "--merge", "--yes")
+        private val FLAGS = setOf("--json", "--all", "--merge", "--yes", "--canary")
         private val OPTIONS = setOf("--state", "--watch")
 
         fun parse(args: List<String>): Arguments {
@@ -139,6 +141,7 @@ class Cli(
         val root: Path,
         val engine: RevenantEngine,
         private val state: FileStateStore,
+        val stateDir: Path,
     ) {
         private val key = "store:${ContentHash.of(root.toString()).short}"
         val reader = FileTreeReader(root)
@@ -174,7 +177,7 @@ class Cli(
                         null
                     }
                 } ?: RevisionStore(policy.revisionsPerFile)
-            block(Vault(root, RevenantEngine(store, policy), state))
+            block(Vault(root, RevenantEngine(store, policy), state, stateDir))
         }
     }
 
@@ -189,7 +192,10 @@ class Cli(
         var result: Int
         do {
             val tree = vault.reader.read(policy, full = true)
-            val report = vault.engine.scan(tree.files, clock())
+            val now = clock()
+            val scanned = vault.engine.scan(tree.files, now)
+            val canaryFindings = if ("--canary" in args.flags) checkCanaries(vault, now) else emptyList()
+            val report = scanned.copy(newFindings = scanned.newFindings + canaryFindings)
             vault.save()
             val open = vault.open()
             if ("--json" in args.flags) {
@@ -204,6 +210,29 @@ class Cli(
             if (watchSeconds != null) sleep(watchSeconds * MILLIS_PER_SECOND)
         } while (watchSeconds != null)
         return result
+    }
+
+    /**
+     * Reads every device's canary in `.revenant/canary`, records rollbacks, and writes this tool's
+     * own canary at most every ten minutes. The tool's device id lives in its state folder.
+     */
+    private fun checkCanaries(
+        vault: Vault,
+        now: Long,
+    ): List<Finding> {
+        val deviceId = DeviceIdFile.loadOrCreate(vault.stateDir.resolve("device-id"))
+        val directory = VaultPath.of(CANARY_DIRECTORY)
+        val report = vault.engine.observeCanaries(AtomicFileWriter.readDirectory(vault.root, directory), deviceId, now)
+        report.malformed.forEach { err.println("Ignored a canary file that could not be read: $it") }
+        vault.engine.nextOwnCanary(deviceId, CANARY_LABEL, now, CANARY_INTERVAL_MILLIS)?.let { text ->
+            try {
+                AtomicFileWriter.write(vault.root, VaultPath.of("$CANARY_DIRECTORY/${CanaryFormat.fileName(deviceId)}"), text)
+            } catch (error: IOException) {
+                vault.engine.ownCanaryNotWritten(deviceId)
+                err.println("Could not write the canary file: ${error.message}")
+            }
+        }
+        return report.findings
     }
 
     private fun findings(
@@ -330,13 +359,16 @@ class Cli(
 
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L
+        private const val CANARY_DIRECTORY = ".revenant/canary"
+        private const val CANARY_LABEL = "Command line"
+        private const val CANARY_INTERVAL_MILLIS = 10 * 60_000L
         private const val SEVERITY_WIDTH = 6
 
         /** The usage text. */
         val USAGE: String =
             """
             Usage:
-              revenant scan <folder> [--state <dir>] [--json] [--watch <seconds>]
+              revenant scan <folder> [--state <dir>] [--json] [--watch <seconds>] [--canary]
               revenant findings <folder> [--state <dir>] [--all] [--json]
               revenant show <folder> <finding-id> [--state <dir>]
               revenant restore <folder> <finding-id> [--merge] [--state <dir>] [--yes]
