@@ -95,7 +95,13 @@ class VaultSessionTest {
             assertTrue(result is ApplyResult.Written)
             assertEquals("h\na\nm\nB\nt\n", vault.files[note])
             assertTrue(report.newFindings.isEmpty())
-            assertEquals("1 of 2 blocks brought back", session.findings.value.single().resolution?.note)
+            assertEquals(
+                "1 of 2 blocks brought back",
+                session.findings.value
+                    .single()
+                    .resolution
+                    ?.note,
+            )
         }
 
     @Test
@@ -109,10 +115,21 @@ class VaultSessionTest {
             session.scanOnce()
             vault.failDeletes = true
 
-            val result = session.apply(session.findings.value.single().id, FixChoice.KeepOriginal)
+            val result =
+                session.apply(
+                    session.findings.value
+                        .single()
+                        .id,
+                    FixChoice.KeepOriginal,
+                )
 
             assertEquals(copy, (result as ApplyResult.Written).leftBehind)
-            assertEquals(FindingStatus.DISMISSED, session.findings.value.single().status)
+            assertEquals(
+                FindingStatus.DISMISSED,
+                session.findings.value
+                    .single()
+                    .status,
+            )
         }
 
     @Test
@@ -161,7 +178,12 @@ class VaultSessionTest {
             val finding = session.findings.value.single()
             assertEquals(FindingKind.SYNC_ROLLBACK, finding.kind)
             assertEquals(Severity.MEDIUM, finding.severity)
-            assertEquals("Phone", session.devices.value.first { it.deviceId == other }.label)
+            assertEquals(
+                "Phone",
+                session.devices.value
+                    .first { it.deviceId == other }
+                    .label,
+            )
         }
 
     @Test
@@ -169,7 +191,12 @@ class VaultSessionTest {
         test {
             val vault = FakeVault().apply { files[note] = "a\n" }
             val session = VaultSession.load(vault, FakeServices(vault))
-            session.updateSettings { it.copy(canaryEnabled = true, canaryDirectory = AppSettings.VISIBLE_CANARY_DIRECTORY) }
+            session.updateSettings {
+                it.copy(
+                    canaryEnabled = true,
+                    canaryDirectory = AppSettings.VISIBLE_CANARY_DIRECTORY,
+                )
+            }
             vault.files[VaultPath.of("Revenant canary/notes.txt")] = "not a note\n"
 
             val report = session.scanOnce()
@@ -208,7 +235,12 @@ class VaultSessionTest {
             vault.files[copy] = "a\n"
             session.scanOnce()
 
-            assertEquals(Severity.LOW, session.findings.value.single().severity)
+            assertEquals(
+                Severity.LOW,
+                session.findings.value
+                    .single()
+                    .severity,
+            )
             assertTrue(services.notices.isEmpty())
         }
 

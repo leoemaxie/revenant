@@ -65,21 +65,38 @@ class StartAtLoginTest {
         val entry = StartAtLoginPlan.linuxEntry("/opt/revenant/bin/Revenant")
         assertTrue("Exec=\"/opt/revenant/bin/Revenant\" --background" in entry)
         assertTrue(entry.startsWith("[Desktop Entry]\n"))
-        assertEquals(Path("/home/leo/.config/autostart/revenant.desktop"), StartAtLoginPlan.linuxEntryFile(Path("/home/leo"), null))
-        assertEquals(Path("/xdg/autostart/revenant.desktop"), StartAtLoginPlan.linuxEntryFile(Path("/home/leo"), "/xdg"))
+        assertEquals(
+            Path("/home/leo/.config/autostart/revenant.desktop"),
+            StartAtLoginPlan.linuxEntryFile(Path("/home/leo"), null),
+        )
+        assertEquals(
+            Path("/xdg/autostart/revenant.desktop"),
+            StartAtLoginPlan.linuxEntryFile(Path("/home/leo"), "/xdg"),
+        )
     }
 
     @Test
     fun linuxAndMacToggleAFile() =
         runBlocking {
-            val linux = DesktopStartAtLogin(DesktopOs.LINUX, "/opt/revenant/bin/Revenant", home, xdgConfigHome = null) { error("no commands") }
+            val linux =
+                DesktopStartAtLogin(
+                    DesktopOs.LINUX,
+                    "/opt/revenant/bin/Revenant",
+                    home,
+                    xdgConfigHome = null,
+                ) { error("no commands") }
             linux.setEnabled(true)
             assertTrue(linux.isEnabled())
             assertTrue(home.resolve(".config/autostart/revenant.desktop").readText().contains("--background"))
             linux.setEnabled(false)
             assertFalse(linux.isEnabled())
 
-            val mac = DesktopStartAtLogin(DesktopOs.MAC, "/Applications/Revenant.app/Contents/MacOS/Revenant", home) { error("no commands") }
+            val mac =
+                DesktopStartAtLogin(
+                    DesktopOs.MAC,
+                    "/Applications/Revenant.app/Contents/MacOS/Revenant",
+                    home,
+                ) { error("no commands") }
             mac.setEnabled(true)
             assertTrue(StartAtLoginPlan.macAgentFile(home).exists())
             mac.setEnabled(false)

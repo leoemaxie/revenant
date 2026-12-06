@@ -12,7 +12,18 @@ import kotlin.test.assertTrue
 
 class NotifierAndBackgroundTest {
     private fun finding(id: String) =
-        Finding(id, VaultPath.of("$id.md"), FindingKind.LOST_UPDATE, Severity.HIGH, 1, "r", null, null, emptyList(), emptyList())
+        Finding(
+            id,
+            VaultPath.of("$id.md"),
+            FindingKind.LOST_UPDATE,
+            Severity.HIGH,
+            1,
+            "r",
+            null,
+            null,
+            emptyList(),
+            emptyList(),
+        )
 
     @Test
     fun notifiedIdsSurviveARestart() =
@@ -55,7 +66,9 @@ class NotifierAndBackgroundTest {
             val note = VaultPath.of("notes/plan.md")
             val vault = FakeVault("background").apply { files[note] = "a\n" }
             val services = FakeServices(vault)
-            val open: suspend (io.github.leoemaxie.revenant.ui.platform.VaultAccess) -> VaultSession = { VaultSession.load(it, services) }
+            val open: suspend (
+                io.github.leoemaxie.revenant.ui.platform.VaultAccess,
+            ) -> VaultSession = { VaultSession.load(it, services) }
             val session = open(vault)
             val reuse: suspend (io.github.leoemaxie.revenant.ui.platform.VaultAccess) -> VaultSession = { session }
 
@@ -63,7 +76,12 @@ class NotifierAndBackgroundTest {
             vault.files[note] = ""
             assertEquals(BackgroundScan.Outcome.SCANNED, BackgroundScan.run(services, reuse))
 
-            assertEquals(FindingKind.EMPTIED, session.findings.value.single().kind)
+            assertEquals(
+                FindingKind.EMPTIED,
+                session.findings.value
+                    .single()
+                    .kind,
+            )
             assertEquals(1, services.notices.size)
         }
 

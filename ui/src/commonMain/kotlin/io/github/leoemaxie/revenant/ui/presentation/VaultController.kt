@@ -139,7 +139,8 @@ class VaultController(
     ) {
         scope.launch {
             val current = session ?: return@launch
-            val result = runCatchingUserAction("Could not apply the fix") { current.apply(findingId, choice) } ?: return@launch
+            val result =
+                runCatchingUserAction("Could not apply the fix") { current.apply(findingId, choice) } ?: return@launch
             mutableState.update { it.copy(message = messageFor(result)) }
         }
     }
@@ -167,7 +168,15 @@ class VaultController(
         scope.launch {
             val current = session ?: return@launch
             val reopened = runCatchingUserAction("Could not reopen the finding") { current.reopen(findingId) }
-            if (reopened == null) mutableState.update { it.copy(message = "That fix wrote to the note, so it cannot be undone here.") }
+            if (reopened ==
+                null
+            ) {
+                mutableState.update {
+                    it.copy(
+                        message = "That fix wrote to the note, so it cannot be undone here.",
+                    )
+                }
+            }
         }
     }
 
@@ -218,7 +227,8 @@ class VaultController(
     ) {
         scope.launch {
             val current = session ?: return@launch
-            val result = runCatchingUserAction("Could not restore that version") { current.restoreRevision(path, revisionId) }
+            val result =
+                runCatchingUserAction("Could not restore that version") { current.restoreRevision(path, revisionId) }
             result?.let { outcome -> mutableState.update { it.copy(message = messageFor(outcome)) } }
         }
     }
@@ -234,7 +244,11 @@ class VaultController(
 
     /** Remembers that the walkthrough was finished or skipped. */
     fun finishWalkthrough() {
-        scope.launch { runCatchingUserAction("Could not save settings") { services.storage.save(WALKTHROUGH_KEY, DONE) } }
+        scope.launch {
+            runCatchingUserAction(
+                "Could not save settings",
+            ) { services.storage.save(WALKTHROUGH_KEY, DONE) }
+        }
     }
 
     private suspend fun attach(access: VaultAccess) {

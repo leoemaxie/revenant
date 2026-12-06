@@ -173,7 +173,9 @@ class Cli(
                         StoreCodec.decode(snapshot, policy.revisionsPerFile)
                     } catch (error: StoreFormatException) {
                         state.save("$key:unreadable-backup", snapshot)
-                        err.println("Saved history was unreadable and has been reset. A copy was kept. ${error.message}")
+                        err.println(
+                            "Saved history was unreadable and has been reset. A copy was kept. ${error.message}",
+                        )
                         null
                     }
                 } ?: RevisionStore(policy.revisionsPerFile)
@@ -187,7 +189,8 @@ class Cli(
     ): Int {
         val watchSeconds =
             args.options["--watch"]?.let {
-                it.toLongOrNull()?.takeIf { seconds -> seconds > 0 } ?: throw UsageException("--watch needs a number of seconds.")
+                it.toLongOrNull()?.takeIf { seconds -> seconds > 0 }
+                    ?: throw UsageException("--watch needs a number of seconds.")
             }
         var result: Int
         do {
@@ -201,7 +204,9 @@ class Cli(
             if ("--json" in args.flags) {
                 out.println(CliJson.scan(vault.root.toString(), report, open))
             } else {
-                out.println("Checked ${report.tracked} notes. ${report.newFindings.size} new findings, ${open.size} open.")
+                out.println(
+                    "Checked ${report.tracked} notes. ${report.newFindings.size} new findings, ${open.size} open.",
+                )
                 report.renamed.forEach { (from, to) -> out.println("  renamed $from -> $to") }
                 report.newFindings.forEach { out.println("  ${line(it)}") }
             }
@@ -226,7 +231,11 @@ class Cli(
         report.malformed.forEach { err.println("Ignored a canary file that could not be read: $it") }
         vault.engine.nextOwnCanary(deviceId, CANARY_LABEL, now, CANARY_INTERVAL_MILLIS)?.let { text ->
             try {
-                AtomicFileWriter.write(vault.root, VaultPath.of("$CANARY_DIRECTORY/${CanaryFormat.fileName(deviceId)}"), text)
+                AtomicFileWriter.write(
+                    vault.root,
+                    VaultPath.of("$CANARY_DIRECTORY/${CanaryFormat.fileName(deviceId)}"),
+                    text,
+                )
             } catch (error: IOException) {
                 vault.engine.ownCanaryNotWritten(deviceId)
                 err.println("Could not write the canary file: ${error.message}")
@@ -257,10 +266,18 @@ class Cli(
     ): Int {
         val finding = vault.engine.store.finding(findingId) ?: throw UsageException("No finding with id $findingId.")
         val plan = vault.engine.plan(findingId)
-        out.println("${finding.kind.title} (${finding.severity.name.lowercase()} severity, ${finding.status.name.lowercase()})")
+        out.println(
+            "${finding.kind.title} (${finding.severity.name.lowercase()} severity, ${finding.status.name.lowercase()})",
+        )
         out.println("Note: ${finding.path}")
         finding.relatedPath?.let { out.println("Related: $it") }
-        finding.resolution?.let { out.println("Resolved: ${it.reason.name.lowercase()}${it.note?.let { note -> ", $note" }.orEmpty()}") }
+        finding.resolution?.let {
+            out.println(
+                "Resolved: ${it.reason.name.lowercase()}${it.note?.let { note ->
+                    ", $note"
+                }.orEmpty()}",
+            )
+        }
         out.println("Evidence:")
         finding.signals.forEach { out.println("  - ${it.description}") }
         if (finding.lostLines.isNotEmpty()) {
@@ -270,7 +287,14 @@ class Cli(
         if (plan != null && plan.options.isNotEmpty()) {
             out.println("Fixes: ${plan.options.joinToString(", ") { it.name.lowercase() }}")
             plan.mergedText?.let {
-                val conflicts = if (plan.mergeConflicts == 0) "combines cleanly" else "has ${plan.mergeConflicts} regions to review"
+                val conflicts =
+                    if (plan.mergeConflicts ==
+                        0
+                    ) {
+                        "combines cleanly"
+                    } else {
+                        "has ${plan.mergeConflicts} regions to review"
+                    }
                 out.println("The merge $conflicts.")
             }
         }
@@ -286,17 +310,32 @@ class Cli(
         if (finding.status != FindingStatus.OPEN) throw UsageException("That finding is already resolved.")
         val merge = "--merge" in args.flags
         if (finding.kind == FindingKind.CONFLICT_COPY && !merge) {
-            throw UsageException("A conflict copy can only be merged here. Pass --merge, or use the app to keep one file.")
+            throw UsageException(
+                "A conflict copy can only be merged here. Pass --merge, or use the app to keep one file.",
+            )
         }
         val choice = if (merge) FixChoice.Merge else FixChoice.Restore
         val action =
             vault.engine.prepare(findingId, choice, clock())
                 ?: throw UsageException("That fix does not apply to this finding.")
-        out.println(if (merge) "Merge both versions into ${finding.path}." else "Restore ${finding.path} to the version before the overwrite.")
-        action.writeText?.let { out.println("It will hold ${it.lines().count { line -> line.isNotBlank() }} non blank lines.") }
+        out.println(
+            if (merge) {
+                "Merge both versions into ${finding.path}."
+            } else {
+                "Restore ${finding.path} to the version before the overwrite."
+            },
+        )
+        action.writeText?.let {
+            out.println(
+                "It will hold ${it.lines().count { line ->
+                    line.isNotBlank()
+                }} non blank lines.",
+            )
+        }
         action.deletePath?.let { out.println("$it will be deleted.") }
         if ("--yes" !in args.flags) {
-            val terminal = input ?: throw UsageException("Refusing to change files without a terminal. Pass --yes to confirm.")
+            val terminal =
+                input ?: throw UsageException("Refusing to change files without a terminal. Pass --yes to confirm.")
             out.print("Go ahead? [y/N] ")
             out.flush()
             if (terminal.readLine()?.trim()?.lowercase() !in setOf("y", "yes")) {
@@ -355,7 +394,9 @@ class Cli(
     }
 
     private fun line(finding: Finding): String =
-        "${finding.severity.name.lowercase().padEnd(SEVERITY_WIDTH)} ${finding.kind.title}: ${finding.path}  [${finding.id}]"
+        "${finding.severity.name.lowercase().padEnd(
+            SEVERITY_WIDTH,
+        )} ${finding.kind.title}: ${finding.path}  [${finding.id}]"
 
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L

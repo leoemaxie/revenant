@@ -113,12 +113,20 @@ object PolicyCodec {
                     }),
                 ignoredPaths = read(IGNORED_PATHS, defaults.ignoredPaths, ::parsePaths),
                 maxFileBytes = read(MAX_FILE_BYTES, defaults.maxFileBytes, { it.trim().toIntOrNull() }) { it > 0 },
-                revisionsPerFile = read(REVISIONS_PER_FILE, defaults.revisionsPerFile, { it.trim().toIntOrNull() }) { it >= 2 },
+                revisionsPerFile =
+                    read(REVISIONS_PER_FILE, defaults.revisionsPerFile, { it.trim().toIntOrNull() }) {
+                        it >=
+                            2
+                    },
                 minLostLines = read(MIN_LOST_LINES, defaults.minLostLines, { it.trim().toIntOrNull() }) { it >= 1 },
                 recentEditErasedRatio = ratio(RECENT_EDIT_ERASED_RATIO, defaults.recentEditErasedRatio),
                 massDeletionRatio = ratio(MASS_DELETION_RATIO, defaults.massDeletionRatio),
                 massDeletionMaxAddedRatio =
-                    read(MASS_DELETION_MAX_ADDED_RATIO, defaults.massDeletionMaxAddedRatio, { it.trim().toDoubleOrNull() }) {
+                    read(
+                        MASS_DELETION_MAX_ADDED_RATIO,
+                        defaults.massDeletionMaxAddedRatio,
+                        { it.trim().toDoubleOrNull() },
+                    ) {
                         it >= 0.0
                     },
                 expectationTtlScans =

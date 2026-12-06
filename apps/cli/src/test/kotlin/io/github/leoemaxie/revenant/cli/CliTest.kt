@@ -42,8 +42,21 @@ class CliTest {
         val err = ByteArrayOutputStream()
         val reader = input?.let { BufferedReader(StringReader(it)) }
         val code =
-            Cli(PrintStream(out, true, Charsets.UTF_8), PrintStream(err, true, Charsets.UTF_8), reader, home = state, clock = { now += 60_000; now })
-                .run(args.toList() + listOf("--state", state.toString()))
+            Cli(
+                PrintStream(
+                    out,
+                    true,
+                    Charsets.UTF_8,
+                ),
+                PrintStream(err, true, Charsets.UTF_8),
+                reader,
+                home = state,
+                clock = {
+                    now +=
+                        60_000
+                    ; now
+                },
+            ).run(args.toList() + listOf("--state", state.toString()))
         return Run(code, out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
     }
 
@@ -57,7 +70,8 @@ class CliTest {
         Files.setLastModifiedTime(file, FileTime.fromMillis(modified))
     }
 
-    private fun findingId(json: String): String = Regex("\"newFindings\":\\[\\{\"id\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(json)!!.groupValues[1]
+    private fun findingId(json: String): String =
+        Regex("\"newFindings\":\\[\\{\"id\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(json)!!.groupValues[1]
 
     @Test
     fun scanFindRestoreAndScanAgain() {

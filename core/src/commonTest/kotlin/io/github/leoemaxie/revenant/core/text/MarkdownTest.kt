@@ -72,7 +72,10 @@ class MarkdownTest {
     fun noticesAModifiedDateGoingBack() {
         val latest = listOf("---", "updated: 2026-12-05", "---", "body")
         val incoming = listOf("---", "updated: 2026-11-01", "---", "body")
-        assertEquals(Markdown.DateChange("updated", "2026-12-05", "2026-11-01"), Markdown.dateWentBack(latest, incoming))
+        assertEquals(
+            Markdown.DateChange("updated", "2026-12-05", "2026-11-01"),
+            Markdown.dateWentBack(latest, incoming),
+        )
         assertNull(Markdown.dateWentBack(incoming, latest))
     }
 

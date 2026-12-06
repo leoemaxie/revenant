@@ -84,7 +84,10 @@ fun HealthScreen(
             }
             if (current.falseAlarmRate.isNotEmpty()) {
                 Section("False alarms") {
-                    Txt("The share of findings you marked as a false alarm. It shows which rules need tuning.", Type.Caption)
+                    Txt(
+                        "The share of findings you marked as a false alarm. It shows which rules need tuning.",
+                        Type.Caption,
+                    )
                     current.falseAlarmRate.forEach { (kind, rate) ->
                         val total = current.allTimeByKind[kind] ?: 0L
                         Txt("${kind.title}: ${(rate * PERCENT).toInt()}% of $total", Type.Body)

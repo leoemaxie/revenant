@@ -46,7 +46,8 @@ class SettingsAndNoticesTest {
     fun badSettingsFallBackToDefaults() {
         val decoded =
             AppSettingsCodec.decode(
-                "revenant-settings 1\npollIntervalMillis=fast\nnotifyMinimumSeverity=LOUD\ncanaryDirectory=../escape\nfuture=1\n",
+                "revenant-settings 1\npollIntervalMillis=fast\nnotifyMinimumSeverity=LOUD\n" +
+                    "canaryDirectory=../escape\nfuture=1\n",
             )
         assertEquals(AppSettings(), decoded)
         assertEquals(AppSettings(), AppSettingsCodec.decode("no header"))
@@ -81,7 +82,14 @@ class SettingsAndNoticesTest {
         assertEquals(3, NoticeRules.select(findings, Severity.LOW, emptySet()).size)
         assertTrue(NoticeRules.select(findings, null, emptySet()).isEmpty())
         assertEquals(listOf("medium"), NoticeRules.select(findings, Severity.MEDIUM, setOf("high")).map { it.id })
-        assertTrue(NoticeRules.select(listOf(finding("done", status = FindingStatus.RESTORED)), Severity.LOW, emptySet()).isEmpty())
+        assertTrue(
+            NoticeRules
+                .select(
+                    listOf(finding("done", status = FindingStatus.RESTORED)),
+                    Severity.LOW,
+                    emptySet(),
+                ).isEmpty(),
+        )
     }
 
     @Test

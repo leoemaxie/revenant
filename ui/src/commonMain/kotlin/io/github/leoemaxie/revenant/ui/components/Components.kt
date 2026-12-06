@@ -511,7 +511,12 @@ fun CheckRow(
                 .border(2.dp, if (checked) Palette.Ectoplasm else Palette.Faded, RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Txt("✓", Type.Caption.copy(color = Palette.Background, fontWeight = FontWeight.Bold, lineHeight = 14.sp))
+            if (checked) {
+                Txt(
+                    "✓",
+                    Type.Caption.copy(color = Palette.Background, fontWeight = FontWeight.Bold, lineHeight = 14.sp),
+                )
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
             Txt(label, Type.Label)
@@ -686,7 +691,12 @@ fun BarChart(
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
     val bar = Palette.Ectoplasm
     val empty = Palette.Outline
-    Column(modifier.semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+    Column(
+        modifier.semantics {
+            contentDescription = description
+        },
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+    ) {
         Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
             if (values.isEmpty()) return@Canvas
             val slot = size.width / values.size

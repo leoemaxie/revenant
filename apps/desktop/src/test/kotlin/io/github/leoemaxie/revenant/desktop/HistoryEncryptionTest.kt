@@ -48,7 +48,9 @@ class HistoryEncryptionTest {
     fun everySealUsesAFreshNonce() {
         val a = cipher.seal("same".encodeToByteArray(), "k".encodeToByteArray())
         val b = cipher.seal("same".encodeToByteArray(), "k".encodeToByteArray())
-        assertFalse(a.copyOfRange(0, AesGcmCipher.NONCE_BYTES).contentEquals(b.copyOfRange(0, AesGcmCipher.NONCE_BYTES)))
+        assertFalse(
+            a.copyOfRange(0, AesGcmCipher.NONCE_BYTES).contentEquals(b.copyOfRange(0, AesGcmCipher.NONCE_BYTES)),
+        )
         assertNotEquals(a.toList(), b.toList())
     }
 

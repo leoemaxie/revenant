@@ -225,7 +225,12 @@ class StoreTest {
 
     @Test
     fun versionOneRejectsVersionTwoRecords() {
-        val error = assertFailsWith<StoreFormatException> { StoreCodec.decode("revenant-store 1\n7:MISSING 4:a.md\n6:EXPECT\n") }
+        val error =
+            assertFailsWith<StoreFormatException> {
+                StoreCodec.decode(
+                    "revenant-store 1\n7:MISSING 4:a.md\n6:EXPECT\n",
+                )
+            }
         assertTrue("unknown record type" in error.message.orEmpty())
     }
 
@@ -264,7 +269,8 @@ class StoreTest {
 
     @Test
     fun unknownRecordTypesNameTheLine() {
-        val error = assertFailsWith<StoreFormatException> { StoreCodec.decode("revenant-store 2\n7:MISSING 4:a.md\n5:BOGUS\n") }
+        val error =
+            assertFailsWith<StoreFormatException> { StoreCodec.decode("revenant-store 2\n7:MISSING 4:a.md\n5:BOGUS\n") }
         assertTrue(error.message.orEmpty().startsWith("Line 3"), error.message)
     }
 
@@ -392,7 +398,10 @@ class StoreTest {
         val result =
             StoreCodec.decodeSplit(
                 StoreCodec.encodeIndex(store),
-                mapOf("a" to StoreCodec.encodeFile(store, path), "b" to StoreCodec.encodeFile(orphan, VaultPath.of("orphan.md"))),
+                mapOf(
+                    "a" to StoreCodec.encodeFile(store, path),
+                    "b" to StoreCodec.encodeFile(orphan, VaultPath.of("orphan.md")),
+                ),
             )
 
         assertEquals(listOf(path), result.store.trackedPaths())

@@ -41,13 +41,25 @@ object SwingPassphrases : PassphrasePrompt {
                         add(JLabel("If you forget it, the history is reset. Your notes are not affected."))
                     }
                 val answer =
-                    JOptionPane.showConfirmDialog(null, panel, "Protect history", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE)
+                    JOptionPane.showConfirmDialog(
+                        null,
+                        panel,
+                        "Protect history",
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE,
+                    )
                 if (answer != JOptionPane.OK_OPTION) break
                 val a = first.password
                 val b = second.password
                 when {
-                    a.size < MIN_LENGTH -> JOptionPane.showMessageDialog(null, "The passphrase is too short.")
-                    !a.contentEquals(b) -> JOptionPane.showMessageDialog(null, "The two passphrases differ.")
+                    a.size < MIN_LENGTH -> {
+                        JOptionPane.showMessageDialog(null, "The passphrase is too short.")
+                    }
+
+                    !a.contentEquals(b) -> {
+                        JOptionPane.showMessageDialog(null, "The two passphrases differ.")
+                    }
+
                     else -> {
                         b.fill(' ')
                         result = a
@@ -114,7 +126,8 @@ object SwingPassphrases : PassphrasePrompt {
                         val sure =
                             JOptionPane.showConfirmDialog(
                                 null,
-                                "Reset the history? The encrypted history is kept as a backup, and your notes are not affected.",
+                                "Reset the history? The encrypted history is kept as a backup, " +
+                                    "and your notes are not affected.",
                                 "Reset history",
                                 JOptionPane.YES_NO_OPTION,
                             )
@@ -145,7 +158,8 @@ object HistoryReset {
         val backup = home.resolve("sealed-backup-$nowMillis")
         Files.createDirectories(backup)
         home.listDirectoryEntries().forEach { entry ->
-            val keep = entry.name == "device-id" || entry.name == "instance.lock" || entry.name.startsWith("sealed-backup-")
+            val keep =
+                entry.name == "device-id" || entry.name == "instance.lock" || entry.name.startsWith("sealed-backup-")
             if (!keep) Files.move(entry, backup.resolve(entry.name), StandardCopyOption.REPLACE_EXISTING)
         }
         return backup

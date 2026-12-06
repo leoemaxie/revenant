@@ -58,7 +58,9 @@ class PolicyCodecTest {
 
     @Test
     fun badValuesBecomeDefaultsWithWarnings() {
-        val text = "revenant-policy 1\nrevisionsPerFile=1\nmassDeletionRatio=two\nmarkdownSignals=maybe\nmaxFileBytes=10\n"
+        val text =
+            "revenant-policy 1\nrevisionsPerFile=1\nmassDeletionRatio=two\n" +
+                "markdownSignals=maybe\nmaxFileBytes=10\n"
 
         val decoded = PolicyCodec.decode(text)
 

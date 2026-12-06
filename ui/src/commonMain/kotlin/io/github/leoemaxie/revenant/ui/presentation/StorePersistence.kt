@@ -61,7 +61,11 @@ class StorePersistence(
         }
         return try {
             val result = StoreCodec.decodeSplit(index, blobs, revisionsPerFile)
-            val expected = result.store.trackedPaths().map { fileKey(it) }.toSet()
+            val expected =
+                result.store
+                    .trackedPaths()
+                    .map { fileKey(it) }
+                    .toSet()
             keys.filter { it !in expected }.forEach { storage.delete(it) }
             Loaded(result.store, result.problems)
         } catch (error: StoreFormatException) {

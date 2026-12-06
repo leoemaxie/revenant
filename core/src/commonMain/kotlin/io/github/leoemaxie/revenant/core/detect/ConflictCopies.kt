@@ -46,7 +46,10 @@ object ConflictCopies {
             // Dropbox: <name> (<owner>'s conflicted copy <YYYY-MM-DD>).<ext>, sometimes with a counter.
             ConflictPattern(
                 "Dropbox",
-                Regex("""^(.+?) \([^()]*['’]s conflicted copy \d{4}-\d{2}-\d{2}(?: \d+)?\)(?: \(\d+\))?$""", ignoreCase),
+                Regex(
+                    """^(.+?) \([^()]*['’]s conflicted copy \d{4}-\d{2}-\d{2}(?: \d+)?\)(?: \(\d+\))?$""",
+                    ignoreCase,
+                ),
                 ambiguous = false,
             ),
             // Nextcloud and ownCloud desktop clients: <name> (conflicted copy <YYYY-MM-DD> <HHMMSS>).<ext>
@@ -98,15 +101,22 @@ object ConflictCopies {
         val extension = if (dot > 0) name.substring(dot) else ""
         val directory = path.value.substringBeforeLast('/', missingDelimiterValue = "")
         val prefix = if (directory.isEmpty()) "" else "$directory/"
-        return patterns.mapNotNull { pattern ->
-            val base = pattern.regex.matchEntire(stem)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val original =
-                try {
-                    VaultPath.of(prefix + base + extension)
-                } catch (_: IllegalArgumentException) {
-                    return@mapNotNull null
-                }
-            if (original == path) null else Match(original, pattern.tool, pattern.ambiguous)
-        }.distinctBy { it.originalPath }
+        return patterns
+            .mapNotNull { pattern ->
+                val base =
+                    pattern.regex
+                        .matchEntire(stem)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                val original =
+                    try {
+                        VaultPath.of(prefix + base + extension)
+                    } catch (_: IllegalArgumentException) {
+                        return@mapNotNull null
+                    }
+                if (original == path) null else Match(original, pattern.tool, pattern.ambiguous)
+            }.distinctBy { it.originalPath }
     }
 }

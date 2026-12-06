@@ -262,7 +262,11 @@ class RevenantEngine(
         for (revision in fresh) conflictFinding(revision, firstScan, nowMillis)?.let { candidates += it }
         val copies = candidates.filter { it.kind == FindingKind.CONFLICT_COPY }.mapNotNull { it.relatedPath }.toSet()
         for (revision in fresh) {
-            if (revision.path !in copies) addedByPath[revision.path] = splitLines(revision.text).filter { it.isMeaningful() }
+            if (revision.path !in
+                copies
+            ) {
+                addedByPath[revision.path] = splitLines(revision.text).filter { it.isMeaningful() }
+            }
         }
 
         val moves = ArrayList<MovedText>()
@@ -315,7 +319,13 @@ class RevenantEngine(
         val finding = plan.finding
         return when (choice) {
             FixChoice.Restore -> {
-                FixAction(finding, finding.path, plan.restoreText, null, Resolution(ResolutionReason.RESTORED, null, nowMillis))
+                FixAction(
+                    finding,
+                    finding.path,
+                    plan.restoreText,
+                    null,
+                    Resolution(ResolutionReason.RESTORED, null, nowMillis),
+                )
             }
 
             FixChoice.Merge -> {
@@ -341,11 +351,23 @@ class RevenantEngine(
                 val trailing = if (current.isEmpty()) plan.restoreText.endsWith('\n') else current.endsWith('\n')
                 val text = Hunks.apply(splitLines(current), plan.hunks, selected, trailing)
                 val note = "${selected.size} of ${plan.hunks.size} blocks brought back"
-                FixAction(finding, finding.path, text, null, Resolution(ResolutionReason.PARTIAL_RESTORE, note, nowMillis))
+                FixAction(
+                    finding,
+                    finding.path,
+                    text,
+                    null,
+                    Resolution(ResolutionReason.PARTIAL_RESTORE, note, nowMillis),
+                )
             }
 
             FixChoice.KeepOriginal -> {
-                FixAction(finding, null, null, plan.deletePath, Resolution(ResolutionReason.KEPT_ORIGINAL, null, nowMillis))
+                FixAction(
+                    finding,
+                    null,
+                    null,
+                    plan.deletePath,
+                    Resolution(ResolutionReason.KEPT_ORIGINAL, null, nowMillis),
+                )
             }
 
             FixChoice.KeepCopy -> {
@@ -594,8 +616,12 @@ class RevenantEngine(
         val vanished =
             store
                 .findings()
-                .filter { it.kind == FindingKind.VANISHED && it.status == FindingStatus.OPEN && store.isMissing(it.path) }
-                .distinctBy { it.path }
+                .filter {
+                    it.kind == FindingKind.VANISHED && it.status == FindingStatus.OPEN &&
+                        store.isMissing(
+                            it.path,
+                        )
+                }.distinctBy { it.path }
         val vanishedByHash = vanished.groupBy { store.latest(it.path)?.hash }
         val resolved = ArrayList<Finding>()
         for ((hash, group) in vanishedByHash) {
@@ -715,7 +741,10 @@ class RevenantEngine(
                     .map { it.key }
             val protected =
                 finding.kind == FindingKind.EMPTIED ||
-                    (finding.kind == FindingKind.RESURRECTED && finding.signals.any { it is Signal.MatchesOlderRevision })
+                    (
+                        finding.kind == FindingKind.RESURRECTED &&
+                            finding.signals.any { it is Signal.MatchesOlderRevision }
+                    )
             val ratio = moved.toDouble() / countable.size
             when {
                 moved == countable.size && !protected -> {
@@ -747,7 +776,8 @@ class RevenantEngine(
             current?.let {
                 val currentLines = splitLines(it.text)
                 val base = finding.baseRevisionId?.let { id -> store.revision(finding.path, id) }
-                val baseLines = base?.let { revision -> splitLines(revision.text) } ?: sharedLines(currentLines, overwrittenLines)
+                val baseLines =
+                    base?.let { revision -> splitLines(revision.text) } ?: sharedLines(currentLines, overwrittenLines)
                 ThreeWayMerge.merge(base = baseLines, ours = overwrittenLines, theirs = currentLines)
             }
         val hunks = current?.let { Hunks.between(splitLines(it.text), overwrittenLines) }.orEmpty()
@@ -779,7 +809,11 @@ class RevenantEngine(
         val merge =
             original?.let {
                 val originalLines = splitLines(it.text)
-                ThreeWayMerge.merge(base = conflictBase(finding.path, copyLines, originalLines), ours = copyLines, theirs = originalLines)
+                ThreeWayMerge.merge(
+                    base = conflictBase(finding.path, copyLines, originalLines),
+                    ours = copyLines,
+                    theirs = originalLines,
+                )
             }
         val options =
             buildList {
@@ -796,7 +830,15 @@ class RevenantEngine(
             deletePath = copyPath,
             options = options,
             currentOnlyLines =
-                original?.let { multisetMinus(splitLines(it.text).filter { line -> line.isMeaningful() }, copyLines) }.orEmpty(),
+                original
+                    ?.let {
+                        multisetMinus(
+                            splitLines(it.text).filter { line ->
+                                line.isMeaningful()
+                            },
+                            copyLines,
+                        )
+                    }.orEmpty(),
         )
     }
 
@@ -828,7 +870,12 @@ class RevenantEngine(
     private fun sharedLines(
         a: List<String>,
         b: List<String>,
-    ): List<String> = LineDiff.compute(a, b).edits.filterIsInstance<Edit.Keep>().map { a[it.oldIndex] }
+    ): List<String> =
+        LineDiff
+            .compute(a, b)
+            .edits
+            .filterIsInstance<Edit.Keep>()
+            .map { a[it.oldIndex] }
 
     private fun isMovable(line: String): Boolean = line.count { !it.isWhitespace() } >= MIN_MOVED_LINE_CHARACTERS
 

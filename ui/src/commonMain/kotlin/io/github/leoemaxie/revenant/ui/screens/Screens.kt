@@ -137,17 +137,41 @@ fun FindingsPane(
     BoxWithConstraints(
         modifier
             .onKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) {
+                if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isMetaPressed ||
+                    event.isAltPressed
+                ) {
                     return@onKeyEvent false
                 }
                 val open = selected?.status == FindingStatus.OPEN
                 when (event.key) {
-                    Key.J, Key.DirectionDown -> move(1)
-                    Key.K, Key.DirectionUp -> move(-1)
-                    Key.Enter -> if (confirm != null) confirmPending() else if (selected == null) move(0)
-                    Key.R -> if (open) confirm = Fix.RESTORE
-                    Key.M -> if (open) confirm = Fix.MERGE
-                    Key.D -> if (open) dismissMenuOpen = !dismissMenuOpen
+                    Key.J, Key.DirectionDown -> {
+                        move(1)
+                    }
+
+                    Key.K, Key.DirectionUp -> {
+                        move(-1)
+                    }
+
+                    Key.Enter -> {
+                        if (confirm != null) {
+                            confirmPending()
+                        } else if (selected == null) {
+                            move(0)
+                        }
+                    }
+
+                    Key.R -> {
+                        if (open) confirm = Fix.RESTORE
+                    }
+
+                    Key.M -> {
+                        if (open) confirm = Fix.MERGE
+                    }
+
+                    Key.D -> {
+                        if (open) dismissMenuOpen = !dismissMenuOpen
+                    }
+
                     Key.Escape -> {
                         when {
                             confirm != null -> confirm = null
@@ -157,7 +181,9 @@ fun FindingsPane(
                         }
                     }
 
-                    else -> return@onKeyEvent false
+                    else -> {
+                        return@onKeyEvent false
+                    }
                 }
                 true
             }.focusRequester(focus)

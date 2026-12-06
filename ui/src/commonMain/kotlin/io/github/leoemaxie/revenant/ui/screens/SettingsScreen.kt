@@ -102,7 +102,8 @@ fun SettingsScreen(
                     "Keep watching when closed",
                     settings.keepWatchingWhenClosed,
                     onChange = { on -> controller.updateSettings { it.copy(keepWatchingWhenClosed = on) } },
-                    description = "On a computer, Revenant stays in the tray. On a phone, it checks about every 15 minutes.",
+                    description =
+                        "On a computer, Revenant stays in the tray. On a phone, it checks about every 15 minutes.",
                 )
                 services.startAtLogin?.let { startAtLogin ->
                     var enabled by remember { mutableStateOf<Boolean?>(null) }
@@ -127,7 +128,10 @@ fun SettingsScreen(
                     if (choice != null) scope.launch { services.requestNotifications() }
                 })
                 if (settings.notifyMinimumSeverity != null && !services.notificationsAllowed()) {
-                    Txt("Notifications are turned off for Revenant in the system settings.", Type.Caption.copy(color = Palette.Candle))
+                    Txt(
+                        "Notifications are turned off for Revenant in the system settings.",
+                        Type.Caption.copy(color = Palette.Candle),
+                    )
                 }
             }
 
@@ -138,9 +142,23 @@ fun SettingsScreen(
                     placeholder = "Add an extension, such as md",
                     onAdd = { raw ->
                         val value = raw.trim().removePrefix(".").lowercase()
-                        if (value.isNotEmpty()) controller.updatePolicy { it.copy(watchedExtensions = it.watchedExtensions + value) }
+                        if (value.isNotEmpty()) {
+                            controller.updatePolicy {
+                                it.copy(
+                                    watchedExtensions =
+                                        it.watchedExtensions + value,
+                                )
+                            }
+                        }
                     },
-                    onRemove = { value -> controller.updatePolicy { it.copy(watchedExtensions = it.watchedExtensions - value) } },
+                    onRemove = { value ->
+                        controller.updatePolicy {
+                            it.copy(
+                                watchedExtensions =
+                                    it.watchedExtensions - value,
+                            )
+                        }
+                    },
                 )
                 Txt("Ignored folders", Type.Label)
                 EditableSet(
@@ -152,7 +170,14 @@ fun SettingsScreen(
                             controller.updatePolicy { it.copy(ignoredDirectories = it.ignoredDirectories + value) }
                         }
                     },
-                    onRemove = { value -> controller.updatePolicy { it.copy(ignoredDirectories = it.ignoredDirectories - value) } },
+                    onRemove = { value ->
+                        controller.updatePolicy {
+                            it.copy(
+                                ignoredDirectories =
+                                    it.ignoredDirectories - value,
+                            )
+                        }
+                    },
                 )
                 Txt("Ignored files", Type.Label)
                 if (policy.ignoredPaths.isEmpty()) {
@@ -168,7 +193,8 @@ fun SettingsScreen(
                     "Markdown signals",
                     policy.markdownSignals,
                     onChange = { on -> controller.updatePolicy { it.copy(markdownSignals = on) } },
-                    description = "Reopened tasks, lost headings and front matter dates count as evidence in Markdown notes.",
+                    description =
+                        "Reopened tasks, lost headings and front matter dates count as evidence in Markdown notes.",
                 )
                 Txt("Versions kept per file", Type.Label)
                 Tabs(REVISION_CHOICES, policy.revisionsPerFile, { it.toString() }, onSelect = { choice ->
@@ -198,16 +224,24 @@ fun SettingsScreen(
                     placeholder = services.platformName,
                     label = "This device's name",
                     onDone = { controller.updateSettings { it.copy(deviceLabel = label.trim().ifEmpty { null }) } },
-                    onFocusLost = { controller.updateSettings { it.copy(deviceLabel = label.trim().ifEmpty { null }) } },
+                    onFocusLost = {
+                        controller.updateSettings {
+                            it.copy(
+                                deviceLabel = label.trim().ifEmpty { null },
+                            )
+                        }
+                    },
                 )
                 ToggleRow(
                     "Use a visible folder",
                     !settings.canaryHidden,
                     onChange = { visible ->
-                        val directory = if (visible) AppSettings.VISIBLE_CANARY_DIRECTORY else AppSettings.HIDDEN_CANARY_DIRECTORY
+                        val directory =
+                            if (visible) AppSettings.VISIBLE_CANARY_DIRECTORY else AppSettings.HIDDEN_CANARY_DIRECTORY
                         controller.updateSettings { it.copy(canaryDirectory = directory) }
                     },
-                    description = "Some sync tools skip folders that start with a dot. Use this if the canary does not sync.",
+                    description =
+                        "Some sync tools skip folders that start with a dot. Use this if the canary does not sync.",
                 )
                 Txt("Canary files live in \"${settings.canaryDirectory}\" inside your notes folder.", Type.Caption)
             }
@@ -223,8 +257,9 @@ fun SettingsScreen(
                             busy = true
                             scope.launch {
                                 outcome =
-                                    runCatching { if (protection.enabled) protection.disable() else protection.enable() }
-                                        .getOrElse { it.message ?: "That did not work." }
+                                    runCatching {
+                                        if (protection.enabled) protection.disable() else protection.enable()
+                                    }.getOrElse { it.message ?: "That did not work." }
                                 busy = false
                             }
                         },

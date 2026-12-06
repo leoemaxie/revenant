@@ -44,7 +44,9 @@ object AtomicFileWriter {
     ): Path {
         val normalRoot = root.toAbsolutePath().normalize()
         val target = normalRoot.resolve(path.value).normalize()
-        require(target.startsWith(normalRoot) && target != normalRoot) { "Refusing to touch a file outside the vault: $path" }
+        require(
+            target.startsWith(normalRoot) && target != normalRoot,
+        ) { "Refusing to touch a file outside the vault: $path" }
         return target
     }
 

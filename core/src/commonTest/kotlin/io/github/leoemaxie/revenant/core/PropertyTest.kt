@@ -138,20 +138,43 @@ class PropertyTest {
             val current = rng.lines()
             val overwritten = if (rng.nextInt(2) == 0) rng.edit(current) else rng.lines()
             val hunks = Hunks.between(current, overwritten)
-            assertEquals(text(overwritten), Hunks.apply(current, hunks, hunks.map { it.index }.toSet()), "current=$current overwritten=$overwritten")
-            assertEquals(text(current), Hunks.apply(current, hunks, emptySet()), "current=$current overwritten=$overwritten")
+            assertEquals(
+                text(overwritten),
+                Hunks.apply(
+                    current,
+                    hunks,
+                    hunks
+                        .map {
+                            it.index
+                        }.toSet(),
+                ),
+                "current=$current overwritten=$overwritten",
+            )
+            assertEquals(
+                text(current),
+                Hunks.apply(current, hunks, emptySet()),
+                "current=$current overwritten=$overwritten",
+            )
         }
 
     @Test
     fun randomStoresRoundTrip() =
         forAll("StoreCodec") { seed, rng ->
             val store = RevisionStore()
-            val paths = List(1 + rng.nextInt(3)) { VaultPath.of("folder ${rng.pick(alphabet).ifEmpty { "e" }}/note $it.md") }
+            val paths =
+                List(1 + rng.nextInt(3)) { VaultPath.of("folder ${rng.pick(alphabet).ifEmpty { "e" }}/note $it.md") }
             var time = 1_000L
             for (path in paths) {
                 repeat(1 + rng.nextInt(3)) {
                     time += 1_000
-                    store.append(Revision.create(path, text(rng.lines()) + rng.pick(listOf("", "tail: no newline", "\r\n")), time, time))
+                    store.append(
+                        Revision.create(
+                            path,
+                            text(rng.lines()) + rng.pick(listOf("", "tail: no newline", "\r\n")),
+                            time,
+                            time,
+                        ),
+                    )
                 }
             }
             val path = paths.first()
@@ -194,10 +217,17 @@ class PropertyTest {
                 history += Revision.create(path, text(lines), time, time)
                 lines = rng.edit(lines)
             }
-            val appended = history.last().text.let { last -> last + text(List(1 + rng.nextInt(4)) { "appended ${rng.pick(alphabet)}" }) }
+            val appended =
+                history.last().text.let { last ->
+                    last +
+                        text(List(1 + rng.nextInt(4)) { "appended ${rng.pick(alphabet)}" })
+                }
             val incoming = Revision.create(path, appended, time + 1_000, time - rng.nextInt(5_000))
 
-            assertNull(OverwriteDetector().inspect(history, incoming), "history=${history.map { it.text }} appended=$appended")
+            assertNull(
+                OverwriteDetector().inspect(history, incoming),
+                "history=${history.map { it.text }} appended=$appended",
+            )
         }
 
     private companion object {

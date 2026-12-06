@@ -56,7 +56,9 @@ class SafVault(
     ) {
         withContext(Dispatchers.IO) {
             val parts = path.value.split('/')
-            val folder = folderFor(parts.dropLast(1), create = true) ?: throw IOException("Cannot create the folder for $path")
+            val folder =
+                folderFor(parts.dropLast(1), create = true)
+                    ?: throw IOException("Cannot create the folder for $path")
             writeVerified(folder, parts.last(), text, path.value)
         }
     }
@@ -80,7 +82,9 @@ class SafVault(
                 .filter { it.isFile && it.name != null }
                 .sortedBy { it.name }
                 .mapNotNull { file ->
-                    val bytes = context.contentResolver.openInputStream(file.uri)?.use { it.readBytes() } ?: return@mapNotNull null
+                    val bytes =
+                        context.contentResolver.openInputStream(file.uri)?.use { it.readBytes() }
+                            ?: return@mapNotNull null
                     ObservedFile(VaultPath.of("${base.value}/${file.name}"), bytes, file.lastModified())
                 }
         }
@@ -92,7 +96,9 @@ class SafVault(
     ) {
         withContext(Dispatchers.IO) {
             val path = controlPath(directory, name)
-            val folder = folderFor(controlPath(directory).value.split('/'), create = true) ?: throw IOException("Cannot create $directory")
+            val folder =
+                folderFor(controlPath(directory).value.split('/'), create = true)
+                    ?: throw IOException("Cannot create $directory")
             writeVerified(folder, name, text, path.value)
         }
     }
@@ -122,7 +128,9 @@ class SafVault(
         val bytes = text.encodeToByteArray()
         val expected = ContentHash.of(bytes)
         repeat(WRITE_ATTEMPTS) {
-            val stream = context.contentResolver.openOutputStream(file.uri, "wt") ?: throw FileNotFoundException("Cannot open $display")
+            val stream =
+                context.contentResolver.openOutputStream(file.uri, "wt")
+                    ?: throw FileNotFoundException("Cannot open $display")
             stream.use { it.write(bytes) }
             val written = context.contentResolver.openInputStream(file.uri)?.use { it.readBytes() }
             if (written != null && ContentHash.of(written) == expected) return

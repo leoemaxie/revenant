@@ -87,7 +87,10 @@ fun Walkthrough(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Ghost(size = 80.dp, haunted = step == demoStep && demoState.findings.any { it.status == FindingStatus.OPEN })
+            Ghost(
+                size = 80.dp,
+                haunted = step == demoStep && demoState.findings.any { it.status == FindingStatus.OPEN },
+            )
             Txt("Step ${step + 1} of ${lastStep + 1}", Type.Caption)
             when {
                 step < INTRO.size -> {
@@ -114,8 +117,8 @@ fun Walkthrough(
                     Panel(Modifier.fillMaxWidth()) {
                         Txt("Choose your notes folder", Type.Title)
                         Txt(
-                            "Pick the folder your sync tool keeps your notes in. Revenant reads it, keeps its history " +
-                                "on this device, and writes only when you restore something.",
+                            "Pick the folder your sync tool keeps your notes in. Revenant reads it, " +
+                                "keeps its history on this device, and writes only when you restore something.",
                             Type.Body,
                         )
                     }
@@ -149,7 +152,11 @@ private fun Demo(playground: PlaygroundController) {
             finding.signals.forEach { Txt("• ${it.description}", Type.Body) }
             LineBlock(finding.lostLines, highlight = Palette.LostLine, mark = LineMark.LOST)
             if (finding.status == FindingStatus.OPEN) {
-                ActionButton("Restore", onClick = { playground.apply(finding.id, FixChoice.Restore) }, kind = ButtonKind.PRIMARY)
+                ActionButton(
+                    "Restore",
+                    onClick = { playground.apply(finding.id, FixChoice.Restore) },
+                    kind = ButtonKind.PRIMARY,
+                )
             } else {
                 Txt("Restored. This is what the laptop holds now:", Type.Body)
                 state.laptopFiles.values.firstOrNull()?.let { text ->

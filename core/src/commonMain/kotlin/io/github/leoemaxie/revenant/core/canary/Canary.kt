@@ -49,7 +49,8 @@ object CanaryFormat {
     fun fileName(deviceId: String): String = "$deviceId.txt"
 
     /** True when [id] is 16 lower case hexadecimal characters. */
-    fun isValidDeviceId(id: String): Boolean = id.length == DEVICE_ID_LENGTH && id.all { it in '0'..'9' || it in 'a'..'f' }
+    fun isValidDeviceId(id: String): Boolean =
+        id.length == DEVICE_ID_LENGTH && id.all { it in '0'..'9' || it in 'a'..'f' }
 
     /** [label] on one line, trimmed and shortened, or a neutral fallback when it is blank. */
     fun cleanLabel(label: String): String =

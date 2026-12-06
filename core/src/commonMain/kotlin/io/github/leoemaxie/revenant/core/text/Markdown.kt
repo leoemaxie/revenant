@@ -112,7 +112,8 @@ object Markdown {
      */
     fun frontMatter(lines: List<String>): Map<String, String>? {
         if (lines.firstOrNull()?.trim() != "---") return null
-        val end = (1 until lines.size).firstOrNull { lines[it].trim() == "---" || lines[it].trim() == "..." } ?: return null
+        val end =
+            (1 until lines.size).firstOrNull { lines[it].trim() == "---" || lines[it].trim() == "..." } ?: return null
         val values = LinkedHashMap<String, String>()
         for (line in lines.subList(1, end)) {
             if (line.isEmpty() || line.first().isWhitespace()) continue

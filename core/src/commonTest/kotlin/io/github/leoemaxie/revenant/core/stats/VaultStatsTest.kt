@@ -31,7 +31,7 @@ class VaultStatsTest {
         resolution: Resolution? = null,
     ) = Finding(
         id = "f${counter++}",
-        path = VaultPath.of("n${counter}.md"),
+        path = VaultPath.of("n$counter.md"),
         kind = kind,
         severity = severity,
         detectedAtMillis = at,
@@ -100,16 +100,27 @@ class VaultStatsTest {
     @Test
     fun summaryForNoneAndOne() {
         assertEquals("No losses in the last 30 days.", HealthSentences.summary(VaultStats.compute(emptyList(), now, 0)))
-        assertEquals("1 loss in the last 30 days.", HealthSentences.summary(VaultStats.compute(tuesdayCluster.take(1), now, 0)))
+        assertEquals(
+            "1 loss in the last 30 days.",
+            HealthSentences.summary(VaultStats.compute(tuesdayCluster.take(1), now, 0)),
+        )
     }
 
     @Test
     fun pruningKeepsTotalsAndFalseAlarmRates() {
         val store = RevisionStore()
         val longAgo = now - 200 * day
-        store.putFinding(finding(longAgo, FindingKind.VANISHED, resolution = Resolution(ResolutionReason.FALSE_ALARM, null, longAgo)))
+        store.putFinding(
+            finding(
+                longAgo,
+                FindingKind.VANISHED,
+                resolution = Resolution(ResolutionReason.FALSE_ALARM, null, longAgo),
+            ),
+        )
         store.putFinding(finding(longAgo, FindingKind.VANISHED))
-        store.putFinding(finding(now - day, FindingKind.VANISHED, resolution = Resolution(ResolutionReason.RESTORED, null, now)))
+        store.putFinding(
+            finding(now - day, FindingKind.VANISHED, resolution = Resolution(ResolutionReason.RESTORED, null, now)),
+        )
         val before = VaultStats.compute(store.findings(), now, 0, store.prunedCounts())
 
         val pruned = VaultStats.prune(store, now)

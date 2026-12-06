@@ -182,9 +182,24 @@ fun FindingDetail(
         if (!open) ResolutionSummary(finding, actions, nowMillis)
 
         when (finding.kind) {
-            FindingKind.SYNC_ROLLBACK -> RollbackBody(finding, actions, allFindings, onOpenFinding, nowMillis)
-            FindingKind.CONFLICT_COPY -> ConflictBody(finding, plan, actions, open, dismissMenuOpen, onDismissMenuChange)
-            else -> LossBody(finding, plan, actions, open, dismissMenuOpen, onDismissMenuChange)
+            FindingKind.SYNC_ROLLBACK -> {
+                RollbackBody(finding, actions, allFindings, onOpenFinding, nowMillis)
+            }
+
+            FindingKind.CONFLICT_COPY -> {
+                ConflictBody(
+                    finding,
+                    plan,
+                    actions,
+                    open,
+                    dismissMenuOpen,
+                    onDismissMenuChange,
+                )
+            }
+
+            else -> {
+                LossBody(finding, plan, actions, open, dismissMenuOpen, onDismissMenuChange)
+            }
         }
 
         if (finding.kind == FindingKind.SYNC_ROLLBACK && open) {
@@ -324,7 +339,11 @@ private fun ConflictBody(
     dismissMenuOpen: Boolean,
     onDismissMenuChange: (Boolean) -> Unit,
 ) {
-    val tool = finding.signals.filterIsInstance<Signal.ConflictCopy>().firstOrNull()?.tool ?: "A sync tool"
+    val tool =
+        finding.signals
+            .filterIsInstance<Signal.ConflictCopy>()
+            .firstOrNull()
+            ?.tool ?: "A sync tool"
     Section("Two files") {
         Txt("$tool saved a second copy when two devices edited this note at once.", Type.Body)
         Txt("Original: ${finding.path}", Type.Code.copy(color = Palette.Faded))
@@ -434,7 +453,11 @@ private fun RollbackBody(
                     ) {
                         Txt(path.value, Type.Code, Modifier.weight(1f))
                         if (related != null) {
-                            ActionButton("Open finding", onClick = { onOpenFinding(related.id) }, kind = ButtonKind.QUIET)
+                            ActionButton(
+                                "Open finding",
+                                onClick = { onOpenFinding(related.id) },
+                                kind = ButtonKind.QUIET,
+                            )
                         } else {
                             actions.openTimeline?.let { open ->
                                 ActionButton("Open timeline", onClick = { open(path) }, kind = ButtonKind.QUIET)

@@ -80,14 +80,25 @@ fun NotesScreen(
             if (wide || selected == null) {
                 PageHeader(
                     "All notes",
-                    if (state.vaultLabel == null) "Choose a folder first." else "${paths.size} notes with stored history.",
+                    if (state.vaultLabel ==
+                        null
+                    ) {
+                        "Choose a folder first."
+                    } else {
+                        "${paths.size} notes with stored history."
+                    },
                     compact = !wide,
                 )
                 Divider()
             }
             val list: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    TextInput(value = query, onValueChange = { query = it }, placeholder = "Search by name", label = "Search notes")
+                    TextInput(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = "Search by name",
+                        label = "Search notes",
+                    )
                     if (shown.isEmpty()) Txt("No notes match.", Type.Caption)
                     shown.forEach { path ->
                         ListRow(selected = path == selected, accent = Palette.Outline, onClick = { selected = path }) {
@@ -132,7 +143,9 @@ fun NotesScreen(
                     Timeline(controller, current, nowMillis(), onOpenFinding)
                 }
             } else {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L)) { list() }
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L),
+                ) { list() }
             }
         }
     }
@@ -179,7 +192,10 @@ private fun Timeline(
             val current = splitLines(latest.revision.text)
             val version = splitLines(selectedEntry.revision.text)
             Section("Compared with the current text") {
-                Txt("Lines marked + are only in this version. Lines marked − are only in the current text.", Type.Caption)
+                Txt(
+                    "Lines marked + are only in this version. Lines marked − are only in the current text.",
+                    Type.Caption,
+                )
                 DiffBlock(comparison(current, version))
                 if (selectedEntry !== latest) {
                     ActionButton(
@@ -189,7 +205,11 @@ private fun Timeline(
                     )
                 }
                 selectedEntry.findingIds.forEach { id ->
-                    ActionButton("Open the finding raised here", onClick = { onOpenFinding(id) }, kind = ButtonKind.QUIET)
+                    ActionButton(
+                        "Open the finding raised here",
+                        onClick = { onOpenFinding(id) },
+                        kind = ButtonKind.QUIET,
+                    )
                 }
             }
         }

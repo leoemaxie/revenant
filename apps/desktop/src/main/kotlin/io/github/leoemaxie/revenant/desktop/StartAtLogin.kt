@@ -126,18 +126,33 @@ class DesktopStartAtLogin(
         withContext(Dispatchers.IO) {
             when (os) {
                 DesktopOs.WINDOWS -> {
-                    val code = run(if (enabled) StartAtLoginPlan.windowsEnable(exe) else StartAtLoginPlan.windowsDisable())
+                    val code =
+                        run(if (enabled) StartAtLoginPlan.windowsEnable(exe) else StartAtLoginPlan.windowsDisable())
                     check(code == 0 || !enabled) { "reg.exe failed with exit code $code" }
                 }
 
                 DesktopOs.MAC -> {
                     val file = StartAtLoginPlan.macAgentFile(home)
-                    if (enabled) AtomicFileWriter.writeText(file, StartAtLoginPlan.macAgent(exe)) else Files.deleteIfExists(file)
+                    if (enabled) {
+                        AtomicFileWriter.writeText(
+                            file,
+                            StartAtLoginPlan.macAgent(exe),
+                        )
+                    } else {
+                        Files.deleteIfExists(file)
+                    }
                 }
 
                 DesktopOs.LINUX -> {
                     val file = StartAtLoginPlan.linuxEntryFile(home, xdgConfigHome)
-                    if (enabled) AtomicFileWriter.writeText(file, StartAtLoginPlan.linuxEntry(exe)) else Files.deleteIfExists(file)
+                    if (enabled) {
+                        AtomicFileWriter.writeText(
+                            file,
+                            StartAtLoginPlan.linuxEntry(exe),
+                        )
+                    } else {
+                        Files.deleteIfExists(file)
+                    }
                 }
             }
         }

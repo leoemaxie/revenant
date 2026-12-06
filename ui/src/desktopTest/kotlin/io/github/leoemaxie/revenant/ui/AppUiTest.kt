@@ -114,7 +114,10 @@ class AppUiTest {
             show(prepared, 1200.dp)
 
             open("A stale version came back")
-            onNodeWithText("The new content is identical to a version from 1 saves ago.", substring = true).assertExists()
+            onNodeWithText(
+                "The new content is identical to a version from 1 saves ago.",
+                substring = true,
+            ).assertExists()
             onNodeWithText("Restore").assertIsEnabled()
             onNodeWithText("Merge both").assertIsEnabled()
 
@@ -126,7 +129,10 @@ class AppUiTest {
             onNodeWithText("Merge both").assertIsNotEnabled()
 
             open("A sync conflict left a copy")
-            onNodeWithText("Syncthing saved a second copy when two devices edited this note at once.", substring = true).assertExists()
+            onNodeWithText(
+                "Syncthing saved a second copy when two devices edited this note at once.",
+                substring = true,
+            ).assertExists()
             onNodeWithText("Merge into original").assertExists()
             onNodeWithText("Keep original").assertExists()
             onNodeWithText("Keep copy").assertExists()

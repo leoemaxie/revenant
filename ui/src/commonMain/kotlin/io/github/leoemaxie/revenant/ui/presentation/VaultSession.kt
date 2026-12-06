@@ -146,7 +146,8 @@ class VaultSession private constructor(
         choice: FixChoice,
     ): ApplyResult =
         mutex.withLock {
-            val action = engine.prepare(findingId, choice, services.nowMillis()) ?: return@withLock ApplyResult.NothingToDo
+            val action =
+                engine.prepare(findingId, choice, services.nowMillis()) ?: return@withLock ApplyResult.NothingToDo
             engine.commit(action)
             persistQuietly()
             val path = action.writePath
@@ -262,7 +263,12 @@ class VaultSession private constructor(
     suspend fun stats(): VaultStats =
         mutex.withLock {
             val now = services.nowMillis()
-            VaultStats.compute(engine.store.findings(), now, services.utcOffsetMinutes(now), engine.store.prunedCounts())
+            VaultStats.compute(
+                engine.store.findings(),
+                now,
+                services.utcOffsetMinutes(now),
+                engine.store.prunedCounts(),
+            )
         }
 
     private suspend fun checkCanaries(now: Long): List<Finding> {
@@ -274,7 +280,14 @@ class VaultSession private constructor(
                 val report = engine.observeCanaries(files, deviceId, now)
                 val label = settings.deviceLabel ?: services.platformName
                 engine.nextOwnCanary(deviceId, label, now, settings.canaryIntervalMillis)?.let { text ->
-                    val failure = attempt { access.writeControlFile(settings.canaryDirectory, CanaryFormat.fileName(deviceId), text) }
+                    val failure =
+                        attempt {
+                            access.writeControlFile(
+                                settings.canaryDirectory,
+                                CanaryFormat.fileName(deviceId),
+                                text,
+                            )
+                        }
                     if (failure != null) {
                         engine.ownCanaryNotWritten(deviceId)
                         mutableProblem.value = "Could not write the canary file: $failure"

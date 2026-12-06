@@ -33,7 +33,8 @@ class DesktopServices(
     override val supportsVaults: Boolean = true
 
     private val plainStorage = FileSnapshotStorage(home)
-    private val switchable = SwitchableSnapshotStorage(cipher?.let { SealedSnapshotStorage(plainStorage, it) } ?: plainStorage)
+    private val switchable =
+        SwitchableSnapshotStorage(cipher?.let { SealedSnapshotStorage(plainStorage, it) } ?: plainStorage)
     override val storage: SnapshotStorage = switchable
 
     override val appVersion: String =
@@ -43,7 +44,8 @@ class DesktopServices(
 
     override val startAtLogin: StartAtLogin? = DesktopStartAtLogin.forThisInstall(home.parent ?: home)
 
-    override val historyProtection: HistoryProtection = PassphraseProtection(home, plainStorage, switchable, passphrasePrompt)
+    override val historyProtection: HistoryProtection =
+        PassphraseProtection(home, plainStorage, switchable, passphrasePrompt)
 
     /** Shows notices; set by the tray once it exists. Null when the system has no tray. */
     @Volatile var notifier: ((Notice) -> Unit)? = null
@@ -72,7 +74,10 @@ class DesktopServices(
             .getOffset(Instant.ofEpochMilli(atMillis))
             .totalSeconds / SECONDS_PER_MINUTE
 
-    override suspend fun deviceId(): String = withContext(Dispatchers.IO) { DeviceIdFile.loadOrCreate(home.resolve("device-id")) }
+    override suspend fun deviceId(): String =
+        withContext(Dispatchers.IO) {
+            DeviceIdFile.loadOrCreate(home.resolve("device-id"))
+        }
 
     override fun notify(notice: Notice) {
         notifier?.invoke(notice)

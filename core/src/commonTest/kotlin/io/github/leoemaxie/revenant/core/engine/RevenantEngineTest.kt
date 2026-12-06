@@ -106,7 +106,13 @@ class RevenantEngineTest {
         val back = engine.scanAt(file(note, "keep me\n"))
 
         assertEquals(finding.id, back.resolved.single().id)
-        assertEquals(ResolutionReason.ALREADY_FIXED, engine.store.finding(finding.id)?.resolution?.reason)
+        assertEquals(
+            ResolutionReason.ALREADY_FIXED,
+            engine.store
+                .finding(finding.id)
+                ?.resolution
+                ?.reason,
+        )
     }
 
     @Test
@@ -308,7 +314,19 @@ class RevenantEngineTest {
         val other = VaultPath.of("notes/other.md")
         engine.scanAt(file(note, lines(*(keep + section).toTypedArray())), file(other, lines("# Other")))
 
-        val report = engine.scanAt(file(note, lines(*keep.toTypedArray())), file(other, lines(*(listOf("# Other") + section).toTypedArray())))
+        val report =
+            engine.scanAt(
+                file(note, lines(*keep.toTypedArray())),
+                file(
+                    other,
+                    lines(
+                        *(
+                            listOf("# Other") +
+                                section
+                        ).toTypedArray(),
+                    ),
+                ),
+            )
 
         assertTrue(report.newFindings.isEmpty(), report.newFindings.toString())
         assertEquals(listOf(MovedText(note, listOf(other), 8)), report.movedText)
@@ -320,10 +338,20 @@ class RevenantEngineTest {
         val created = VaultPath.of("notes/section.md")
         engine.scanAt(file(note, lines(*(keep + section).toTypedArray())))
 
-        val report = engine.scanAt(file(note, lines(*keep.toTypedArray())), file(created, lines(*section.toTypedArray())))
+        val report =
+            engine.scanAt(
+                file(note, lines(*keep.toTypedArray())),
+                file(created, lines(*section.toTypedArray())),
+            )
 
         assertTrue(report.newFindings.isEmpty())
-        assertEquals(created, report.movedText.single().to.single())
+        assertEquals(
+            created,
+            report.movedText
+                .single()
+                .to
+                .single(),
+        )
     }
 
     @Test
@@ -342,7 +370,10 @@ class RevenantEngineTest {
         assertEquals(FindingKind.MASS_DELETION, finding.kind)
         assertEquals(Severity.LOW, finding.severity)
         assertEquals(other, finding.relatedPath)
-        assertEquals(Signal.TextMovedTo(listOf(other), 4, 8), finding.signals.filterIsInstance<Signal.TextMovedTo>().single())
+        assertEquals(
+            Signal.TextMovedTo(listOf(other), 4, 8),
+            finding.signals.filterIsInstance<Signal.TextMovedTo>().single(),
+        )
     }
 
     @Test
@@ -370,7 +401,11 @@ class RevenantEngineTest {
         engine.scanAt(file(note, lines(*keep.toTypedArray())))
         engine.scanAt(file(note, lines(*(keep + section).toTypedArray())))
 
-        val report = engine.scanAt(file(note, lines(*keep.toTypedArray())), file(created, lines(*section.toTypedArray())))
+        val report =
+            engine.scanAt(
+                file(note, lines(*keep.toTypedArray())),
+                file(created, lines(*section.toTypedArray())),
+            )
 
         val finding = report.newFindings.single()
         assertEquals(FindingKind.RESURRECTED, finding.kind)
@@ -441,17 +476,31 @@ class RevenantEngineTest {
             other.scanAt(
                 file(chapter, lines("Table of contents", "1. The beginning")),
                 file(chapter2, lines("It was a dark night", "and the wind howled")),
-                file(VaultPath.of("book/Chapter 3.md"), lines("Table of contents", "1. The beginning", "2. The middle")),
+                file(
+                    VaultPath.of("book/Chapter 3.md"),
+                    lines("Table of contents", "1. The beginning", "2. The middle"),
+                ),
             )
         assertEquals(FindingKind.CONFLICT_COPY, similar.newFindings.single().kind)
-        assertEquals(Signal.ConflictCopy("iCloud Drive"), similar.newFindings.single().signals.single())
+        assertEquals(
+            Signal.ConflictCopy("iCloud Drive"),
+            similar.newFindings
+                .single()
+                .signals
+                .single(),
+        )
     }
 
     @Test
     fun aConflictCopyWithNoSharedHistoryMergesWithoutRepeatingTheOriginal() {
         val engine = RevenantEngine(RevisionStore())
         val finding =
-            engine.scanAt(file(note, lines("x1", "x2", "shared")), file(copy, lines("shared", "y1"))).newFindings.single()
+            engine
+                .scanAt(
+                    file(note, lines("x1", "x2", "shared")),
+                    file(copy, lines("shared", "y1")),
+                ).newFindings
+                .single()
 
         val plan = assertNotNull(engine.plan(finding.id))
 
@@ -465,7 +514,13 @@ class RevenantEngineTest {
     fun mergingAConflictCopyWritesTheOriginalDeletesTheCopyAndStaysQuiet() {
         val engine = RevenantEngine(RevisionStore())
         engine.scanAt(file(note, lines("a", "b")))
-        val finding = engine.scanAt(file(note, lines("a", "b", "from laptop")), file(copy, lines("a", "b", "from phone"))).newFindings.single()
+        val finding =
+            engine
+                .scanAt(
+                    file(note, lines("a", "b", "from laptop")),
+                    file(copy, lines("a", "b", "from phone")),
+                ).newFindings
+                .single()
 
         val action = assertNotNull(engine.prepare(finding.id, FixChoice.Merge, now))
         engine.commit(action)
@@ -477,7 +532,13 @@ class RevenantEngineTest {
         assertTrue("from laptop" in merged && "from phone" in merged)
         assertTrue(after.newFindings.isEmpty())
         assertEquals(listOf(copy), after.expectedDeletes)
-        assertEquals(ResolutionReason.CONFLICT_MERGED, engine.store.finding(finding.id)?.resolution?.reason)
+        assertEquals(
+            ResolutionReason.CONFLICT_MERGED,
+            engine.store
+                .finding(finding.id)
+                ?.resolution
+                ?.reason,
+        )
     }
 
     @Test
@@ -531,7 +592,13 @@ class RevenantEngineTest {
 
         assertEquals(lines("h", "A", "m", "b", "t"), action.writeText)
         assertEquals("1 of 2 blocks brought back", action.resolution.note)
-        assertEquals(ResolutionReason.PARTIAL_RESTORE, engine.store.finding(finding.id)?.resolution?.reason)
+        assertEquals(
+            ResolutionReason.PARTIAL_RESTORE,
+            engine.store
+                .finding(finding.id)
+                ?.resolution
+                ?.reason,
+        )
         assertTrue(after.newFindings.isEmpty())
     }
 
@@ -646,7 +713,11 @@ class RevenantEngineTest {
         val canaryPath = VaultPath.of(".revenant/canary/$other.txt")
 
         fun canary(counter: Long) =
-            ObservedFile(canaryPath, CanaryFormat.format(CanaryRecord(other, "Phone", counter, 1)).encodeToByteArray(), 0)
+            ObservedFile(
+                canaryPath,
+                CanaryFormat.format(CanaryRecord(other, "Phone", counter, 1)).encodeToByteArray(),
+                0,
+            )
         engine.scanAt(file(note, "a\n"))
         engine.observeCanaries(listOf(canary(10)), own, now)
         engine.scanAt(file(note, "a\nb\n"))
@@ -666,6 +737,12 @@ class RevenantEngineTest {
         val own = "aaaaaaaaaaaaaaaa"
         assertNotNull(engine.nextOwnCanary(own, "Laptop", 1_000, 600_000))
         assertNull(engine.nextOwnCanary(own, "Laptop", 2_000, 600_000))
-        assertEquals(1, engine.store.canaryStates().single().highestCounter)
+        assertEquals(
+            1,
+            engine.store
+                .canaryStates()
+                .single()
+                .highestCounter,
+        )
     }
 }

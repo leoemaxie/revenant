@@ -61,13 +61,16 @@ class AppFilesSnapshotStorage(
                 .walkTopDown()
                 .maxDepth(2)
                 .filter { it.isFile }
-                .mapNotNull { file -> SnapshotNames.keyFor(file.relativeTo(directory).invariantSeparatorsPath.split('/')) }
+                .mapNotNull { file ->
+                    SnapshotNames.keyFor(file.relativeTo(directory).invariantSeparatorsPath.split('/'))
+                }
                 .filter { it.startsWith(prefix) }
                 .sorted()
                 .toList()
         }
 
-    private fun fileFor(key: String): File = SnapshotNames.pathFor(key).fold(directory) { parent, segment -> File(parent, segment) }
+    private fun fileFor(key: String): File =
+        SnapshotNames.pathFor(key).fold(directory) { parent, segment -> File(parent, segment) }
 
     private fun legacyFile(key: String): File = File(directory, SnapshotNames.legacyFileName(key))
 }

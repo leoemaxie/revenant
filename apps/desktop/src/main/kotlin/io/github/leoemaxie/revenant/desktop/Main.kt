@@ -175,7 +175,10 @@ fun main(args: Array<String>) {
                 menu = {
                     Item("Open Revenant", onClick = { show() })
                     Item("Scan now", onClick = controller::scanNow)
-                    Item(if (state.paused) "Resume watching" else "Pause watching", onClick = { controller.setPaused(!state.paused) })
+                    Item(
+                        if (state.paused) "Resume watching" else "Pause watching",
+                        onClick = { controller.setPaused(!state.paused) },
+                    )
                     Item("Quit", onClick = { quit() })
                 },
             )

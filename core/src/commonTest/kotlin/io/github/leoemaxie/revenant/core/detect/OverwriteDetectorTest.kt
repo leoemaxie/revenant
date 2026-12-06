@@ -244,7 +244,10 @@ class OverwriteDetectorTest {
         val finding = assertNotNull(detector.inspect(listOf(v1), incoming))
 
         assertEquals(Severity.HIGH, finding.severity)
-        assertEquals(Signal.HeadingsLost(listOf("Ideas")), finding.signals.filterIsInstance<Signal.HeadingsLost>().single())
+        assertEquals(
+            Signal.HeadingsLost(listOf("Ideas")),
+            finding.signals.filterIsInstance<Signal.HeadingsLost>().single(),
+        )
     }
 
     private val frontMatter = listOf("---", "updated: 2026-12-05", "---") + body
@@ -252,7 +255,8 @@ class OverwriteDetectorTest {
 
     @Test
     fun aFrontMatterDateGoingBackIsMedium() {
-        val finding = assertNotNull(detector.inspect(listOf(revision(text(frontMatter))), revision(text(olderFrontMatter))))
+        val finding =
+            assertNotNull(detector.inspect(listOf(revision(text(frontMatter))), revision(text(olderFrontMatter))))
 
         assertEquals(FindingKind.RESURRECTED, finding.kind)
         assertEquals(Severity.MEDIUM, finding.severity)
@@ -283,7 +287,9 @@ class OverwriteDetectorTest {
 
         fun plain(text: String) = Revision.create(txt, text, observedAtMillis = ++clock, modifiedAtMillis = clock)
         assertNull(detector.inspect(listOf(plain(text(frontMatter))), plain(text(olderFrontMatter))))
-        assertNull(detector.inspect(listOf(plain(text(tasks))), plain(text(tasks.map { it.replace("- [x]", "- [ ]") }))))
+        assertNull(
+            detector.inspect(listOf(plain(text(tasks))), plain(text(tasks.map { it.replace("- [x]", "- [ ]") }))),
+        )
     }
 
     @Test

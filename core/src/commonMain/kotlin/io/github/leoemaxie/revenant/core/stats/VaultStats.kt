@@ -102,14 +102,16 @@ data class VaultStats(
         ): Int {
             val old =
                 store.findings().filter {
-                    it.status != FindingStatus.OPEN && nowMillis - (it.resolution?.atMillis ?: it.detectedAtMillis) > retentionMillis
+                    it.status != FindingStatus.OPEN &&
+                        nowMillis - (it.resolution?.atMillis ?: it.detectedAtMillis) > retentionMillis
                 }
             if (old.isEmpty()) return 0
             val counts = LinkedHashMap<String, Long>()
             for (finding in old) {
                 counts[KIND_PREFIX + finding.kind.name] = (counts[KIND_PREFIX + finding.kind.name] ?: 0L) + 1
                 if (finding.resolution?.reason == ResolutionReason.FALSE_ALARM) {
-                    counts[FALSE_ALARM_PREFIX + finding.kind.name] = (counts[FALSE_ALARM_PREFIX + finding.kind.name] ?: 0L) + 1
+                    counts[FALSE_ALARM_PREFIX + finding.kind.name] =
+                        (counts[FALSE_ALARM_PREFIX + finding.kind.name] ?: 0L) + 1
                 }
             }
             store.addPrunedCounts(counts)
@@ -161,8 +163,16 @@ object HealthSentences {
     fun pattern(stats: VaultStats): String? {
         val total = stats.last30Days.total
         if (total < MIN_FINDINGS_FOR_PATTERN) return null
-        val weekday = stats.byWeekday.withIndex().maxByOrNull { it.value }?.takeIf { it.value * 2 >= total }
-        val parts = DayPart.entries.map { part -> part to (0 until HOURS_PER_PART).sumOf { stats.byHour[part.startHour + it] } }
+        val weekday =
+            stats.byWeekday
+                .withIndex()
+                .maxByOrNull { it.value }
+                ?.takeIf { it.value * 2 >= total }
+        val parts =
+            DayPart.entries.map { part ->
+                part to
+                    (0 until HOURS_PER_PART).sumOf { stats.byHour[part.startHour + it] }
+            }
         val part = parts.maxByOrNull { it.second }?.takeIf { it.second * 2 >= total }?.first
         return when {
             weekday != null && part != null -> "Most happened on ${WEEKDAYS[weekday.index]} ${part.plural}."

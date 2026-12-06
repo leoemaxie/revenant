@@ -56,5 +56,6 @@ class FileStateStore(
         }
     }
 
-    private fun fileFor(key: String): Path = SnapshotNames.pathFor(key).fold(directory) { path, segment -> path.resolve(segment) }
+    private fun fileFor(key: String): Path =
+        SnapshotNames.pathFor(key).fold(directory) { path, segment -> path.resolve(segment) }
 }

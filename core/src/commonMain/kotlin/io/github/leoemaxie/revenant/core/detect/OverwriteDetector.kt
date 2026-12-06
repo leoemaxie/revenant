@@ -89,7 +89,11 @@ class OverwriteDetector(
             }
         val frontMatter =
             if (markdown) {
-                Markdown.dateWentBack(latestLines, incomingLines)?.let { Signal.FrontMatterDateWentBack(it.key, it.from, it.to) }
+                Markdown
+                    .dateWentBack(
+                        latestLines,
+                        incomingLines,
+                    )?.let { Signal.FrontMatterDateWentBack(it.key, it.from, it.to) }
             } else {
                 null
             }

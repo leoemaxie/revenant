@@ -70,7 +70,10 @@ class VaultControllerTest {
 
             controller.scanAndWait()
             assertEquals(1, controller.state.value.findings.size)
-            assertTrue(services.storage.saved.keys.any { it.startsWith("store:") })
+            assertTrue(
+                services.storage.saved.keys
+                    .any { it.startsWith("store:") },
+            )
         }
 
     @Test
@@ -106,7 +109,9 @@ class VaultControllerTest {
             first.scanAndWait()
             vault.files[note] = "a\n"
             first.scanAndWait()
-            val finding = first.state.value.findings.single()
+            val finding =
+                first.state.value.findings
+                    .single()
             // The app closes right after the restore is written, before the next scan.
             first.session!!.apply(finding.id, io.github.leoemaxie.revenant.core.engine.FixChoice.Restore)
 
@@ -114,7 +119,12 @@ class VaultControllerTest {
             second.state.first { it.lastScan != null }
 
             assertEquals(1, second.state.value.findings.size)
-            assertEquals(FindingStatus.RESTORED, second.state.value.findings.single().status)
+            assertEquals(
+                FindingStatus.RESTORED,
+                second.state.value.findings
+                    .single()
+                    .status,
+            )
         }
 
     @Test
@@ -144,11 +154,25 @@ class VaultControllerTest {
             controller.scanAndWait()
             vault.failWrites = true
 
-            controller.apply(controller.state.value.findings.single().id, Fix.RESTORE)
+            controller.apply(
+                controller.state.value.findings
+                    .single()
+                    .id,
+                Fix.RESTORE,
+            )
 
-            val message = controller.state.first { it.message != null }.message.orEmpty()
+            val message =
+                controller.state
+                    .first { it.message != null }
+                    .message
+                    .orEmpty()
             assertTrue("read only" in message, message)
-            assertEquals(FindingStatus.OPEN, controller.state.value.findings.single().status)
+            assertEquals(
+                FindingStatus.OPEN,
+                controller.state.value.findings
+                    .single()
+                    .status,
+            )
         }
 
     @Test
@@ -159,8 +183,16 @@ class VaultControllerTest {
             val first = controller(services)
             first.state.first { it.lastScan != null }
 
-            first.updatePolicy { it.copy(revisionsPerFile = 50, markdownSignals = false, watchedExtensions = setOf("md")) }
-            first.updateSettings { it.copy(pollIntervalMillis = 10_000, notifyMinimumSeverity = Severity.HIGH, deviceLabel = "Desk") }
+            first.updatePolicy {
+                it.copy(
+                    revisionsPerFile = 50,
+                    markdownSignals = false,
+                    watchedExtensions = setOf("md"),
+                )
+            }
+            first.updateSettings {
+                it.copy(pollIntervalMillis = 10_000, notifyMinimumSeverity = Severity.HIGH, deviceLabel = "Desk")
+            }
             first.state.first { it.policy.revisionsPerFile == 50 && it.settings.deviceLabel == "Desk" }
 
             val second = controller(services)
@@ -194,10 +226,16 @@ class VaultControllerTest {
             controller.scanAndWait()
             vault.files[note] = "a\n"
             controller.scanAndWait()
-            val finding = controller.state.value.findings.single()
+            val finding =
+                controller.state.value.findings
+                    .single()
 
             controller.dismiss(finding.id, ResolutionReason.FALSE_ALARM)
-            val dismissed = controller.state.first { it.findings.single().status == FindingStatus.DISMISSED }.findings.single()
+            val dismissed =
+                controller.state
+                    .first { it.findings.single().status == FindingStatus.DISMISSED }
+                    .findings
+                    .single()
             assertEquals(ResolutionReason.FALSE_ALARM, dismissed.resolution?.reason)
 
             controller.undo(finding.id)
@@ -215,7 +253,13 @@ class VaultControllerTest {
             vault.files[note] = "a\n"
             controller.scanAndWait()
 
-            controller.dismiss(controller.state.value.findings.single().id, ResolutionReason.INTENTIONAL, stopWatching = true)
+            controller.dismiss(
+                controller.state.value.findings
+                    .single()
+                    .id,
+                ResolutionReason.INTENTIONAL,
+                stopWatching = true,
+            )
             controller.state.first { note in it.policy.ignoredPaths }
             vault.files[note] = "a\nb\nc\nd\n"
             controller.scanAndWait()
@@ -235,7 +279,9 @@ class VaultControllerTest {
             vault.files[note] = "a\nb\nfrom laptop\n"
             vault.files[copy] = "a\nb\nfrom phone\n"
             controller.scanAndWait()
-            val finding = controller.state.value.findings.single()
+            val finding =
+                controller.state.value.findings
+                    .single()
             assertEquals(FindingKind.CONFLICT_COPY, finding.kind)
 
             controller.apply(finding.id, Fix.MERGE)
@@ -259,6 +305,10 @@ class VaultControllerTest {
             controller.state.first { it.settings.canaryEnabled && !it.canaryQuestionPending }
             controller.state.first { vault.controlWrites.get() == 1 }
 
-            assertFalse(controller(services).state.first { it.vaultLabel != null && it.settings.canaryAsked }.canaryQuestionPending)
+            assertFalse(
+                controller(
+                    services,
+                ).state.first { it.vaultLabel != null && it.settings.canaryAsked }.canaryQuestionPending,
+            )
         }
 }
