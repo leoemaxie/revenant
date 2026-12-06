@@ -44,6 +44,8 @@ include(":adapters:jvm-files")
 include(":apps:desktop")
 include(":apps:android")
 
+// Command line tool for scripts, cron jobs and integration tests. No Compose.
+include(":apps:cli")
 
 // Disabled for now: the web Playground needs the wasmJs targets in :core and :ui as well.
 // include(":apps:web")

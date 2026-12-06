@@ -1,0 +1,86 @@
+# Revenant command line tool
+
+Runs Revenant without a window: in scripts, cron jobs, git hooks and the integration tests. It uses
+the same engine as the apps and keeps its own history.
+
+## Build and run
+
+```bash
+./gradlew :apps:cli:installDist
+apps/cli/build/install/revenant/bin/revenant scan ~/Notes
+```
+
+On Windows run `apps\cli\build\install\revenant\bin\revenant.bat`.
+
+## Commands
+
+```
+revenant scan <folder> [--state <dir>] [--json] [--watch <seconds>]
+revenant findings <folder> [--state <dir>] [--all] [--json]
+revenant show <folder> <finding-id> [--state <dir>]
+revenant restore <folder> <finding-id> [--merge] [--state <dir>] [--yes]
+revenant history <folder> <path> [--state <dir>] [--json]
+revenant --version
+```
+
+- `scan` reads the folder once, records history and reports new findings. With `--watch` it scans
+  again every given number of seconds until stopped.
+- `findings` lists open findings, or every finding with `--all`, without scanning.
+- `show` prints the evidence, the lost lines and the fixes that apply.
+- `restore` writes the overwritten version back, or a three way merge with `--merge`. A conflict
+  copy can only be merged here; it then deletes the copy. Without `--yes` it describes the change
+  and asks on the terminal; with no terminal it refuses.
+- `history` lists every stored version of one note.
+
+History lives in `~/.revenant/cli/` unless `--state` names another folder. Never point it at the
+desktop app's folder, `~/.revenant`: two writers would corrupt the history. Each state folder is
+locked while a command runs, so a second command on it waits for nothing and fails with exit code 3.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | No open findings |
+| 1 | Open findings exist |
+| 2 | Usage error, or a change refused without a terminal |
+| 3 | A file could not be read or written, or the state folder is in use |
+
+## JSON
+
+Every JSON document is one line with `schemaVersion: 1`. New fields may be added; existing fields
+keep their names and meaning within a schema version.
+
+`scan`:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `command` | string | `"scan"` |
+| `folder` | string | Absolute path of the folder |
+| `scannedAt` | number | Scan time, Unix epoch milliseconds |
+| `tracked` | number | Notes read and compared |
+| `baselined` | string array | Notes seen for the first time |
+| `changed` | string array | Notes whose content changed |
+| `renamed` | object | Old path to new path for recognised renames |
+| `newFindings` | finding array | Findings raised by this scan |
+| `openFindings` | number | Open findings after the scan |
+
+`findings`: `command`, `folder`, and `findings`, a finding array.
+
+`history`: `command`, `folder`, `path`, and `versions`, each with `id`, `observedAt`, `modifiedAt`,
+`hash` (SHA-256 hex), `addedLines`, `removedLines` and `findingIds`.
+
+A finding:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | Stable id, used by `show` and `restore` |
+| `path` | string | The note |
+| `kind` | string | `RESURRECTED`, `LOST_UPDATE`, `EMPTIED`, `MASS_DELETION`, `VANISHED`, `CONFLICT_COPY` or `SYNC_ROLLBACK` |
+| `title` | string | The kind in plain words |
+| `severity` | string | `LOW`, `MEDIUM` or `HIGH` |
+| `status` | string | `OPEN`, `RESTORED`, `MERGED` or `DISMISSED` |
+| `detectedAt` | number | Unix epoch milliseconds |
+| `relatedPath` | string or null | The conflict copy, or the note that received moved text |
+| `resolution` | object or null | `reason`, `note` and `at` once resolved |
+| `signals` | array | Each with `type` and a plain `description` |
+| `lostLines` | string array | Non blank lines that were lost |
