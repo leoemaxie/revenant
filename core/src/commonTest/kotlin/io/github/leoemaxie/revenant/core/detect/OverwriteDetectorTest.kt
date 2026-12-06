@@ -128,6 +128,172 @@ class OverwriteDetectorTest {
         assertNull(strict.inspect(listOf(v1, v2), back))
     }
 
+    private val body = (1..20).map { "line $it" }
+    private val extra = (1..10).map { "extra $it" }
+
+    private fun text(lines: List<String>) = lines.joinToString("\n", postfix = "\n")
+
+    @Test
+    fun aStaleCopyWithOneExtraLineResemblesAnOlderVersion() {
+        val v1 = revision(text(body))
+        val v2 = revision(text(body + extra))
+        val v3 = revision(text(listOf("tags: x") + body + extra))
+        val incoming = revision(text(listOf("tags: x") + body))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1, v2, v3), incoming))
+
+        assertEquals(FindingKind.RESURRECTED, finding.kind)
+        assertEquals(Severity.MEDIUM, finding.severity)
+        val signal = finding.signals.filterIsInstance<Signal.ResemblesOlderRevision>().single()
+        assertEquals(v1.id, signal.revisionId)
+        assertEquals(2, signal.revisionsBack)
+        assertEquals(97, signal.percent)
+        assertEquals(v1.id, finding.baseRevisionId)
+        assertTrue(finding.signals.none { it is Signal.RecentEditErased })
+    }
+
+    @Test
+    fun deletingOneLineFromALongNoteDoesNotResembleAnOlderVersion() {
+        val v1 = revision(text(body))
+        val v2 = revision(text(body + "Z"))
+        val incoming = revision(text(body.filterNot { it == "line 3" } + "Z"))
+
+        assertNull(detector.inspect(listOf(v1, v2), incoming))
+    }
+
+    @Test
+    fun theNewerOfTwoEquallySimilarRevisionsWins() {
+        val v1 = revision(text(body))
+        val v2 = revision(text(body))
+        val v3 = revision(text(listOf("tags: x") + body + extra))
+        val incoming = revision(text(listOf("tags: x") + body))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1, v2, v3), incoming))
+
+        val signal = finding.signals.filterIsInstance<Signal.ResemblesOlderRevision>().single()
+        assertEquals(v2.id, signal.revisionId)
+        assertEquals(1, signal.revisionsBack)
+    }
+
+    private val tasks = listOf("# Tasks", "- [x] write intro", "- [x] book venue", "- [ ] send invites") + body
+
+    @Test
+    fun oneReopenedTaskAloneIsNotReported() {
+        val v1 = revision(text(tasks))
+        val incoming = revision(text(tasks.map { if (it == "- [x] write intro") "- [ ] write intro" else it }))
+        assertNull(detector.inspect(listOf(v1), incoming))
+    }
+
+    @Test
+    fun twoReopenedTasksAreLow() {
+        val v1 = revision(text(tasks))
+        val incoming = revision(text(tasks.map { it.replace("- [x]", "- [ ]") }))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1), incoming))
+
+        assertEquals(FindingKind.RESURRECTED, finding.kind)
+        assertEquals(Severity.LOW, finding.severity)
+        assertEquals(Signal.TasksReopened(2), finding.signals.filterIsInstance<Signal.TasksReopened>().single())
+    }
+
+    @Test
+    fun reopenedTasksRaiseAnotherRule() {
+        val v1 = revision(text(tasks), modifiedAt = 50_000)
+        val incoming = revision(text(tasks.map { it.replace("- [x]", "- [ ]") }), modifiedAt = 10_000)
+
+        val finding = assertNotNull(detector.inspect(listOf(v1), incoming))
+
+        assertTrue(finding.signals.any { it is Signal.ClockWentBackwards })
+        assertEquals(FindingKind.RESURRECTED, finding.kind)
+        assertEquals(Severity.HIGH, finding.severity)
+    }
+
+    @Test
+    fun reopenedTasksAlongsideAnErasedEditAreReported() {
+        val v1 = revision(text(tasks))
+        val v2 = revision(text(tasks + listOf("new idea one", "new idea two")))
+        val incoming = revision(text(tasks.map { it.replace("- [x]", "- [ ]") }))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1, v2), incoming))
+
+        assertEquals(FindingKind.LOST_UPDATE, finding.kind)
+        assertEquals(Severity.HIGH, finding.severity)
+        assertTrue(finding.signals.any { it is Signal.RecentEditErased })
+        assertTrue(finding.signals.any { it is Signal.TasksReopened })
+    }
+
+    @Test
+    fun aHeadingRenamedInPlaceIsNotEvidence() {
+        val note = listOf("# Plan", "## Ideas") + body
+        val v1 = revision(text(note))
+        val incoming = revision(text(listOf("# Plan", "## Better ideas") + body.take(5)))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1), incoming))
+
+        assertEquals(FindingKind.MASS_DELETION, finding.kind)
+        assertEquals(Severity.MEDIUM, finding.severity)
+        assertTrue(finding.signals.none { it is Signal.HeadingsLost })
+    }
+
+    @Test
+    fun aLostHeadingRaisesMassDeletion() {
+        val note = listOf("# Plan", "## Ideas") + body
+        val v1 = revision(text(note))
+        val incoming = revision(text(listOf("# Plan") + body.take(5)))
+
+        val finding = assertNotNull(detector.inspect(listOf(v1), incoming))
+
+        assertEquals(Severity.HIGH, finding.severity)
+        assertEquals(Signal.HeadingsLost(listOf("Ideas")), finding.signals.filterIsInstance<Signal.HeadingsLost>().single())
+    }
+
+    private val frontMatter = listOf("---", "updated: 2026-12-05", "---") + body
+    private val olderFrontMatter = listOf("---", "updated: 2026-11-01", "---") + body
+
+    @Test
+    fun aFrontMatterDateGoingBackIsMedium() {
+        val finding = assertNotNull(detector.inspect(listOf(revision(text(frontMatter))), revision(text(olderFrontMatter))))
+
+        assertEquals(FindingKind.RESURRECTED, finding.kind)
+        assertEquals(Severity.MEDIUM, finding.severity)
+        assertEquals(
+            Signal.FrontMatterDateWentBack("updated", "2026-12-05", "2026-11-01"),
+            finding.signals.filterIsInstance<Signal.FrontMatterDateWentBack>().single(),
+        )
+    }
+
+    @Test
+    fun frontMatterThatIsNotAtTheTopIsIgnored() {
+        val v1 = revision(text(listOf("intro") + frontMatter))
+        val incoming = revision(text(listOf("intro") + olderFrontMatter))
+        assertNull(detector.inspect(listOf(v1), incoming))
+    }
+
+    @Test
+    fun markdownSignalsCanBeTurnedOff() {
+        val plain = OverwriteDetector(DetectionPolicy(markdownSignals = false))
+        assertNull(plain.inspect(listOf(revision(text(frontMatter))), revision(text(olderFrontMatter))))
+        val v1 = revision(text(tasks))
+        assertNull(plain.inspect(listOf(v1), revision(text(tasks.map { it.replace("- [x]", "- [ ]") }))))
+    }
+
+    @Test
+    fun markdownSignalsDoNotApplyToTextFiles() {
+        val txt = VaultPath.of("notes/plan.txt")
+
+        fun plain(text: String) = Revision.create(txt, text, observedAtMillis = ++clock, modifiedAtMillis = clock)
+        assertNull(detector.inspect(listOf(plain(text(frontMatter))), plain(text(olderFrontMatter))))
+        assertNull(detector.inspect(listOf(plain(text(tasks))), plain(text(tasks.map { it.replace("- [x]", "- [ ]") }))))
+    }
+
+    @Test
+    fun examineReportsAddedLinesEvenWithoutAFinding() {
+        val v1 = revision("a\n")
+        val inspection = detector.examine(listOf(v1), revision("a\nb\n"))
+        assertNull(inspection.finding)
+        assertEquals(listOf("b"), inspection.addedLines)
+    }
+
     @Test
     fun requiresHistoryOfTheSameFile() {
         assertFailsWith<IllegalArgumentException> { detector.inspect(emptyList(), revision("a\n")) }
