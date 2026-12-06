@@ -27,3 +27,7 @@ docs/contest-essay.md
 
 # Integration test scratch space
 integration/syncthing/work/
+
+# Signing keys must never be committed
+*.jks
+*.keystore
