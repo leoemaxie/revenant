@@ -5,6 +5,7 @@ import io.github.leoemaxie.revenant.core.model.FindingStatus
 import io.github.leoemaxie.revenant.core.model.Severity
 import io.github.leoemaxie.revenant.core.text.splitLines
 import io.github.leoemaxie.revenant.ui.platform.Notice
+import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotException
 import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
 
 /** The shared rule for when and how to tell the user about new findings. Pure. */
@@ -79,8 +80,16 @@ class Notifier(
         storage.save(key, remembered.joinToString("\n"))
     }
 
-    private suspend fun load(): ArrayDeque<String> =
-        notified ?: ArrayDeque(splitLines(storage.load(key).orEmpty()).filter { it.isNotBlank() }).also { notified = it }
+    private suspend fun load(): ArrayDeque<String> {
+        notified?.let { return it }
+        val saved =
+            try {
+                storage.load(key).orEmpty()
+            } catch (_: SealedSnapshotException) {
+                ""
+            }
+        return ArrayDeque(splitLines(saved).filter { it.isNotBlank() }).also { notified = it }
+    }
 
     private companion object {
         const val MAX_REMEMBERED = 500

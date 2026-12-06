@@ -5,6 +5,7 @@ import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.store.RevisionStore
 import io.github.leoemaxie.revenant.core.store.StoreCodec
 import io.github.leoemaxie.revenant.core.store.StoreFormatException
+import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotException
 import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
 import kotlinx.coroutines.CancellationException
 
@@ -39,14 +40,25 @@ class StorePersistence(
 
     /** Loads the store, migrating a single snapshot if that is all there is. */
     suspend fun load(revisionsPerFile: Int): Loaded {
-        val index = storage.load(indexKey)
+        val index =
+            try {
+                storage.load(indexKey)
+            } catch (error: SealedSnapshotException) {
+                return Loaded(RevisionStore(revisionsPerFile), listOf(undecryptable(error)))
+            }
         if (index == null) {
             val legacy = storage.load(legacyKey) ?: return Loaded(RevisionStore(revisionsPerFile), emptyList())
             return migrate(legacy, revisionsPerFile)
         }
         val keys = storage.keys(filePrefix)
         val blobs = LinkedHashMap<String, String>()
-        for (key in keys) storage.load(key)?.let { blobs[key] = it }
+        for (key in keys) {
+            try {
+                storage.load(key)?.let { blobs[key] = it }
+            } catch (_: SealedSnapshotException) {
+                // Reported by decodeSplit as missing history for the path it belonged to.
+            }
+        }
         return try {
             val result = StoreCodec.decodeSplit(index, blobs, revisionsPerFile)
             val expected = result.store.trackedPaths().map { fileKey(it) }.toSet()
@@ -104,6 +116,9 @@ class StorePersistence(
         storage.delete(legacyKey)
         return Loaded(store, emptyList())
     }
+
+    private fun undecryptable(error: SealedSnapshotException): String =
+        "Saved history could not be decrypted and has been reset. ${error.message}"
 
     private fun unreadable(error: StoreFormatException): String =
         "Saved history was unreadable and has been reset. A copy was kept. ${error.message}"

@@ -35,9 +35,10 @@ just as it can read the notes themselves.
   - Encryption is off by default on desktop, because the notes it copies are already readable by
     the same user, and a passphrase prompt blocks starting at login unattended. Users who keep the
     history on a shared or backed up disk can turn it on.
-- **Lost key.** If the Android key is gone or the desktop passphrase is forgotten, the history
-  cannot be read. It is reset with the existing "history was unreadable" message, and the sealed
-  data is kept as a backup under the usual backup key. The notes themselves are never affected.
+- **Lost key.** If the Android key is gone, the history cannot be decrypted; it is reset with a
+  message and rebuilt from the next scan. If the desktop passphrase is forgotten, the prompt at
+  start offers "Reset history", which moves the encrypted files into a dated
+  `sealed-backup-<time>` folder and starts afresh. The notes themselves are never affected.
 - **Migration.** A value without the `revenant-sealed 1` header is read as plain text and sealed on
   its next save. Turning protection on seals every saved value at once; turning it off writes every
   value back in plain text.

@@ -16,6 +16,7 @@ import io.github.leoemaxie.revenant.core.model.ResolutionReason
 import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.stats.VaultStats
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
+import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotException
 import io.github.leoemaxie.revenant.ui.platform.VaultAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -344,10 +345,10 @@ class VaultSession private constructor(
         ): VaultSession {
             val messages = ArrayList<String>()
             val policy =
-                services.storage.load(policyKey(access.id))?.let { text ->
+                loadOrNull(services, policyKey(access.id))?.let { text ->
                     PolicyCodec.decode(text).also { messages += it.warnings }.policy
                 } ?: DetectionPolicy()
-            val settings = services.storage.load(settingsKey(access.id))?.let(AppSettingsCodec::decode) ?: AppSettings()
+            val settings = loadOrNull(services, settingsKey(access.id))?.let(AppSettingsCodec::decode) ?: AppSettings()
             val persistence = StorePersistence(services.storage, access.id)
             val loaded = persistence.load(policy.revisionsPerFile)
             messages += loaded.messages
@@ -365,6 +366,17 @@ class VaultSession private constructor(
                 loadMessages = messages,
             )
         }
+
+        /** A stored value, or null when it is absent or cannot be decrypted. */
+        private suspend fun loadOrNull(
+            services: PlatformServices,
+            key: String,
+        ): String? =
+            try {
+                services.storage.load(key)
+            } catch (_: SealedSnapshotException) {
+                null
+            }
 
         /** Runs [block] and returns null, or the error's message when it failed. Cancellation passes through. */
         internal suspend fun attempt(block: suspend () -> Unit): String? =
