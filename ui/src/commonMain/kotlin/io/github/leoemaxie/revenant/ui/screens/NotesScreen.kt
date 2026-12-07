@@ -30,6 +30,8 @@ import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.text.Edit
 import io.github.leoemaxie.revenant.core.text.LineDiff
 import io.github.leoemaxie.revenant.core.text.splitLines
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.relativeTime
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
@@ -41,9 +43,9 @@ import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.TextInput
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.VerticalDivider
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.relativeTime
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneChrome
 import io.github.leoemaxie.revenant.ui.theme.Palette
+import io.github.leoemaxie.revenant.ui.theme.RegisterPhoneBack
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 
@@ -80,6 +82,7 @@ fun NotesScreen(
     BoxWithConstraints(modifier) {
         val wide = maxWidth >= TwoPaneWidth
         BackHandler(enabled = !wide && selected != null) { selected = null }
+        RegisterPhoneBack(enabled = !wide && selected != null) { selected = null }
         Column(Modifier.fillMaxSize()) {
             if (wide || selected == null) {
                 PageHeader(
@@ -89,7 +92,7 @@ fun NotesScreen(
                     ) {
                         "Choose a folder first."
                     } else {
-                        "${paths.size} notes with stored history."
+                        "${paths.size} notes"
                     },
                     compact = !wide,
                 )
@@ -142,7 +145,9 @@ fun NotesScreen(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
-                    ActionButton("Back to notes", onClick = { selected = null }, kind = ButtonKind.QUIET)
+                    if (!LocalPhoneChrome.current) {
+                        ActionButton("Back to notes", onClick = { selected = null }, kind = ButtonKind.QUIET)
+                    }
                     Timeline(controller, current, nowMillis(), onOpenFinding)
                 }
             } else {

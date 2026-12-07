@@ -21,11 +21,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.VaultSession
+import io.github.leoemaxie.revenant.presentation.testing.FakeServices
+import io.github.leoemaxie.revenant.presentation.testing.FakeVault
 import io.github.leoemaxie.revenant.ui.components.Motion
-import io.github.leoemaxie.revenant.ui.presentation.FakeServices
-import io.github.leoemaxie.revenant.ui.presentation.FakeVault
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.VaultSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -190,7 +190,9 @@ class AppUiTest {
         runComposeUiTest {
             show(prepare(), 420.dp)
             onNodeWithContentDescription("Show keyboard shortcuts").assertDoesNotExist()
-            listOf("My notes", "All notes", "Health", "Playground", "Settings").forEach { title ->
+            // The bottom bar uses short labels. The top bar names the current section in full.
+            onAllNodesWithText("My notes").onFirst().assertExists()
+            listOf("Home", "Notes", "Health", "Play", "Settings").forEach { title ->
                 onAllNodesWithText(title).onFirst().assertExists()
             }
         }
@@ -201,9 +203,11 @@ class AppUiTest {
             show(prepare(), 420.dp)
 
             open("The note was emptied")
-            onNodeWithText("Back to list").assertExists().performClick()
-            waitForIdle()
+            // On a phone the top bar carries the back arrow, not a button in the page.
             onNodeWithText("Back to list").assertDoesNotExist()
+            onNodeWithContentDescription("Back").assertExists().performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Back").assertDoesNotExist()
         }
 
     @Test

@@ -22,6 +22,7 @@ import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.model.FindingStatus
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.text.splitLines
+import io.github.leoemaxie.revenant.presentation.PlaygroundController
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Ghost
@@ -31,7 +32,6 @@ import io.github.leoemaxie.revenant.ui.components.Panel
 import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.WrapRow
-import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
@@ -47,18 +47,16 @@ private val INTRO =
     listOf(
         Card(
             "Sync can lose text without telling you",
-            "When a device that was offline comes back, its older copy of a note can replace your newer one. " +
-                "No error appears. You notice weeks later.",
+            "An old copy of a note can replace your newer one. No error appears. You notice weeks later.",
         ),
         Card(
             "Revenant keeps a short history",
-            "It watches the folder your notes sync to, keeps recent versions of each note on this device, and " +
-                "flags any change that looks like lost work.",
+            "It watches your notes folder, keeps recent versions on this device, and flags changes that look " +
+                "like lost work.",
         ),
         Card(
             "You decide what to bring back",
-            "Each finding shows the lost lines and the evidence. Restore the old version, merge both, or bring " +
-                "back only some blocks. Nothing leaves this device.",
+            "Restore the old version, merge both, or bring back some blocks. Nothing leaves this device.",
         ),
     )
 
@@ -117,8 +115,7 @@ fun Walkthrough(
                     Panel(Modifier.fillMaxWidth()) {
                         Txt("Choose your notes folder", Type.Title)
                         Txt(
-                            "Pick the folder your sync tool keeps your notes in. Revenant reads it, " +
-                                "keeps its history on this device, and writes only when you restore something.",
+                            "Pick the folder your notes sync to. Revenant writes to it only when you restore something.",
                             Type.Body,
                         )
                     }

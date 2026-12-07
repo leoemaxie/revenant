@@ -17,6 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.Severity
 import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.platform.PlatformServices
+import io.github.leoemaxie.revenant.presentation.AppSettings
+import io.github.leoemaxie.revenant.presentation.BYTES_PER_MEBIBYTE
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.intervalLabel
+import io.github.leoemaxie.revenant.presentation.mebibytesLabel
+import io.github.leoemaxie.revenant.presentation.notificationLabel
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Chip
@@ -28,14 +35,8 @@ import io.github.leoemaxie.revenant.ui.components.TextInput
 import io.github.leoemaxie.revenant.ui.components.ToggleRow
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.WrapRow
-import io.github.leoemaxie.revenant.ui.platform.PlatformServices
-import io.github.leoemaxie.revenant.ui.presentation.AppSettings
-import io.github.leoemaxie.revenant.ui.presentation.Appearance
-import io.github.leoemaxie.revenant.ui.presentation.BYTES_PER_MEBIBYTE
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.intervalLabel
-import io.github.leoemaxie.revenant.ui.presentation.mebibytesLabel
-import io.github.leoemaxie.revenant.ui.presentation.notificationLabel
+import io.github.leoemaxie.revenant.ui.theme.Appearance
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneChrome
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
@@ -61,7 +62,11 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     Column(modifier.fillMaxWidth()) {
-        PageHeader("Settings", "Changes are saved at once and apply from the next scan.", compact = true)
+        PageHeader(
+            "Settings",
+            if (LocalPhoneChrome.current) "" else "Changes are saved at once and apply from the next scan.",
+            compact = true,
+        )
         ScrollPage(Modifier.weight(1f), maxContentWidth = SettingsMaxWidth) {
             state.message?.let { message ->
                 NoticeBar(message, Palette.Candle) {
@@ -112,8 +117,7 @@ fun SettingsScreen(
                     "Keep watching when closed",
                     settings.keepWatchingWhenClosed,
                     onChange = { on -> controller.updateSettings { it.copy(keepWatchingWhenClosed = on) } },
-                    description =
-                        "On a computer, Revenant stays in the tray. On a phone, it checks about every 15 minutes.",
+                    description = "Tray on a computer, about every 15 minutes on a phone.",
                 )
                 services.startAtLogin?.let { startAtLogin ->
                     var enabled by remember { mutableStateOf<Boolean?>(null) }
@@ -195,8 +199,7 @@ fun SettingsScreen(
                     "Markdown signals",
                     policy.markdownSignals,
                     onChange = { on -> controller.updatePolicy { it.copy(markdownSignals = on) } },
-                    description =
-                        "Reopened tasks, lost headings and front matter dates count as evidence in Markdown notes.",
+                    description = "Use reopened tasks and lost headings as evidence.",
                 )
                 SettingRow("Versions kept per file", description = "More history uses more disk.") {
                     Choice(REVISION_CHOICES, policy.revisionsPerFile, { it.toString() }, onSelect = { choice ->
@@ -215,9 +218,7 @@ fun SettingsScreen(
                     "Canary file",
                     settings.canaryEnabled,
                     onChange = { on -> controller.updateSettings { it.copy(canaryEnabled = on, canaryAsked = true) } },
-                    description =
-                        "Each device updates its own counter in a small file. If a counter ever goes backwards, " +
-                            "your sync tool served old data.",
+                    description = "A small file that shows if your sync tool serves old data.",
                 )
                 Txt("This device's name", Type.Label)
                 var label by remember(settings.deviceLabel) { mutableStateOf(settings.deviceLabel.orEmpty()) }
@@ -240,8 +241,7 @@ fun SettingsScreen(
                             if (visible) AppSettings.VISIBLE_CANARY_DIRECTORY else AppSettings.HIDDEN_CANARY_DIRECTORY
                         controller.updateSettings { it.copy(canaryDirectory = directory) }
                     },
-                    description =
-                        "Some sync tools skip folders that start with a dot. Use this if the canary does not sync.",
+                    description = "Turn on if your sync tool skips folders that start with a dot.",
                 )
                 Txt("Canary files live in \"${settings.canaryDirectory}\" inside your notes folder.", Type.Caption)
             }

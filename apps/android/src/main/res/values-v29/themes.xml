@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Follows the system light or dark setting, so the window behind the UI never flashes the wrong color. -->
-    <style name="Theme.Revenant" parent="@android:style/Theme.DeviceDefault.DayNight" />
+    <!--
+        Follows the system light or dark setting, so the window behind the UI never flashes the wrong
+        color. The app draws its own top bar, so the system action bar must stay off.
+    -->
+    <style name="Theme.Revenant" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

@@ -17,14 +17,19 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,8 +41,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -58,42 +66,50 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.VaultPath
+import io.github.leoemaxie.revenant.platform.PlatformServices
+import io.github.leoemaxie.revenant.presentation.PlaygroundController
+import io.github.leoemaxie.revenant.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Ghost
 import io.github.leoemaxie.revenant.ui.components.NavItem
 import io.github.leoemaxie.revenant.ui.components.Panel
 import io.github.leoemaxie.revenant.ui.components.Txt
-import io.github.leoemaxie.revenant.ui.platform.PlatformServices
-import io.github.leoemaxie.revenant.ui.presentation.Appearance
-import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.screens.HealthScreen
 import io.github.leoemaxie.revenant.ui.screens.NotesScreen
 import io.github.leoemaxie.revenant.ui.screens.PlaygroundScreen
 import io.github.leoemaxie.revenant.ui.screens.SettingsScreen
 import io.github.leoemaxie.revenant.ui.screens.VaultScreen
 import io.github.leoemaxie.revenant.ui.screens.Walkthrough
+import io.github.leoemaxie.revenant.ui.theme.Appearance
 import io.github.leoemaxie.revenant.ui.theme.Brand
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneBack
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneChrome
 import io.github.leoemaxie.revenant.ui.theme.Metrics
 import io.github.leoemaxie.revenant.ui.theme.Palette
+import io.github.leoemaxie.revenant.ui.theme.PhoneBack
 import io.github.leoemaxie.revenant.ui.theme.RevenantTheme
 import io.github.leoemaxie.revenant.ui.theme.Spacing
+import io.github.leoemaxie.revenant.ui.theme.SystemColors
 import io.github.leoemaxie.revenant.ui.theme.Type
 
 /** The top level sections of the app. */
 enum class Section(
     val title: String,
     val icon: ImageVector,
+    /** A label short enough for a phone's bottom bar, where five items share the width. */
+    val navLabel: String = title,
 ) {
-    VAULT("My notes", Icons.Filled.Home),
-    NOTES("All notes", Icons.AutoMirrored.Filled.List),
+    VAULT("My notes", Icons.Filled.Home, navLabel = "Home"),
+    NOTES("All notes", Icons.AutoMirrored.Filled.List, navLabel = "Notes"),
     HEALTH("Health", Icons.Filled.Favorite),
-    PLAYGROUND("Playground", Icons.Filled.PlayArrow),
+    PLAYGROUND("Playground", Icons.Filled.PlayArrow, navLabel = "Play"),
     SETTINGS("Settings", Icons.Filled.Settings),
 }
 
@@ -137,12 +153,15 @@ fun App(
     controller: VaultController = rememberVaultController(services),
     initialFindingId: String? = null,
 ) {
-    Metrics.desktop = services.desktopStyle
     val appearance = remember(services) { Appearance(services) }
     LaunchedEffect(appearance) { appearance.load() }
     val dark = isSystemInDarkTheme()
-    val scheme = (if (appearance.useSystemColors) services.systemColorScheme(dark) else null) ?: Brand.scheme(dark)
-    RevenantTheme(scheme) { AppShell(services, controller, appearance, initialFindingId) }
+    val scheme =
+        (if (appearance.useSystemColors) (services as? SystemColors)?.systemColorScheme(dark) else null)
+            ?: Brand.scheme(dark)
+    RevenantTheme(scheme, desktop = services.desktopStyle) {
+        AppShell(services, controller, appearance, initialFindingId)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -313,41 +332,117 @@ private fun AppShell(
             }
 
             else -> {
-                Scaffold(
-                    containerColor = Palette.Background,
-                    topBar = {
-                        TopAppBar(
-                            title = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                                ) {
-                                    Ghost(size = BarLogoSize, haunted = open > 0)
-                                    Txt("Revenant", Type.Heading)
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.Background),
-                        )
-                    },
-                    bottomBar = {
-                        NavigationBar {
-                            sections.forEach { item ->
-                                NavigationBarItem(
-                                    selected = isSelected(item),
-                                    onClick = { section = item },
-                                    icon = { NavIcon(item, badge(item)) },
-                                    label = { Text(item.title, maxLines = 1) },
+                val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+                val watching = section == Section.VAULT && vaultState.vaultLabel != null
+                val phoneBack = remember { PhoneBack() }
+                CompositionLocalProvider(LocalPhoneChrome provides true, LocalPhoneBack provides phoneBack) {
+                    Scaffold(
+                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                        containerColor = Palette.Background,
+                        topBar = {
+                            if (!showWalkthrough) {
+                                PhoneTopBar(
+                                    section = section,
+                                    haunted = open > 0,
+                                    scrollBehavior = scrollBehavior,
+                                    onBack = phoneBack.action,
+                                    watching = watching,
+                                    paused = vaultState.paused,
+                                    onScan = controller::scanNow,
+                                    onTogglePause = { controller.setPaused(!vaultState.paused) },
                                 )
                             }
+                        },
+                        bottomBar = {
+                            if (!showWalkthrough) {
+                                NavigationBar {
+                                    sections.forEach { item ->
+                                        NavigationBarItem(
+                                            selected = isSelected(item),
+                                            onClick = { section = item },
+                                            icon = { NavIcon(item, badge(item)) },
+                                            label = { Text(item.navLabel, maxLines = 1) },
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                    ) { padding ->
+                        val body = Modifier.fillMaxSize().padding(horizontal = Spacing.L)
+                        if (section == Section.VAULT && watching && !showWalkthrough) {
+                            // Pull down on the list to scan, as in any phone mail app.
+                            PullToRefreshBox(
+                                isRefreshing = vaultState.scanning,
+                                onRefresh = controller::scanNow,
+                                modifier = Modifier.padding(padding),
+                            ) { content(body) }
+                        } else {
+                            content(body.padding(padding))
                         }
-                    },
-                ) { padding ->
-                    content(Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.L))
+                    }
                 }
             }
         }
         if (help) ShortcutHelp(onClose = { help = false })
     }
+}
+
+/**
+ * The one top bar of the phone layout. It names the section, shows the ghost, and for a watched
+ * folder offers a scan button and a menu with pause and resume.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhoneTopBar(
+    section: Section,
+    haunted: Boolean,
+    scrollBehavior: TopAppBarScrollBehavior,
+    onBack: (() -> Unit)?,
+    watching: Boolean,
+    paused: Boolean,
+    onScan: () -> Unit,
+    onTogglePause: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    TopAppBar(
+        title = { Txt(section.title, Type.Title, maxLines = 1) },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+            } else {
+                Box(Modifier.padding(start = Spacing.L, end = Spacing.S)) {
+                    Ghost(size = BarLogoSize, haunted = haunted)
+                }
+            }
+        },
+        actions = {
+            if (watching) {
+                IconButton(onClick = onScan) { Icon(Icons.Filled.Refresh, contentDescription = "Scan now") }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (paused) "Resume watching" else "Pause watching") },
+                            onClick = {
+                                menuOpen = false
+                                onTogglePause()
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Palette.Background,
+                scrolledContainerColor = Palette.Surface,
+            ),
+        scrollBehavior = scrollBehavior,
+    )
 }
 
 /** The navigation icon of [item], with a count badge when [count] is above zero. */
@@ -379,7 +474,7 @@ private fun ShortcutHelp(onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = SCRIM_ALPHA))
+            .background(Palette.Scrim)
             .semantics { contentDescription = "Keyboard shortcuts" },
         contentAlignment = Alignment.Center,
     ) {
@@ -402,9 +497,10 @@ private val SidebarBreakpoint = 840.dp
 
 /** At this width and above, and below [SidebarBreakpoint], the navigation is a rail. */
 private val RailBreakpoint = 600.dp
-private val SidebarWidth get() = Metrics.pick(220.dp, 240.dp)
+private val SidebarWidth: Dp
+    @Composable @ReadOnlyComposable
+    get() = Metrics.pick(220.dp, 240.dp)
 private val LogoSize = 36.dp
 private val BarLogoSize = 28.dp
 private val HelpWidth = 520.dp
 private val ShortcutKeyWidth = 150.dp
-private const val SCRIM_ALPHA = 0.55f

@@ -49,6 +49,10 @@ import io.github.leoemaxie.revenant.core.model.FindingStatus
 import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.text.splitLines
+import io.github.leoemaxie.revenant.presentation.PlaygroundController
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.relativeTime
+import io.github.leoemaxie.revenant.presentation.sortedForDisplay
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Ghost
@@ -58,12 +62,10 @@ import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.VerticalDivider
 import io.github.leoemaxie.revenant.ui.components.WrapRow
-import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.relativeTime
-import io.github.leoemaxie.revenant.ui.presentation.sortedForDisplay
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneChrome
 import io.github.leoemaxie.revenant.ui.theme.Metrics
 import io.github.leoemaxie.revenant.ui.theme.Palette
+import io.github.leoemaxie.revenant.ui.theme.RegisterPhoneBack
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 
@@ -195,6 +197,7 @@ fun FindingsPane(
         val wide = maxWidth >= TwoPaneWidth
         // The system back gesture closes the detail first, as it does in a phone's mail app.
         BackHandler(enabled = !wide && selected != null) { select(null) }
+        RegisterPhoneBack(enabled = !wide && selected != null) { select(null) }
         val detail: @Composable (Finding) -> Unit = { finding ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 confirm?.let { fix ->
@@ -260,7 +263,9 @@ fun FindingsPane(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L),
                     verticalArrangement = Arrangement.spacedBy(Spacing.L),
                 ) {
-                    ActionButton("Back to list", onClick = { select(null) }, kind = ButtonKind.QUIET)
+                    if (!LocalPhoneChrome.current) {
+                        ActionButton("Back to list", onClick = { select(null) }, kind = ButtonKind.QUIET)
+                    }
                     detail(selected)
                 }
             } else {
@@ -324,7 +329,13 @@ fun PageHeader(
     compact: Boolean,
     toolbar: @Composable RowScope.() -> Unit = {},
 ) {
-    if (compact) {
+    if (LocalPhoneChrome.current) {
+        // The top app bar already names the page. Keep only the status line and any page action.
+        Column(Modifier.fillMaxWidth().padding(top = Spacing.S, bottom = Spacing.M)) {
+            if (subtitle.isNotEmpty()) Txt(subtitle, Type.Body.copy(color = Palette.Faded))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), content = toolbar)
+        }
+    } else if (compact) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -386,9 +397,20 @@ fun VaultScreen(
         }
     val label = state.vaultLabel
     val scan = state.lastScan
+    val phone = LocalPhoneChrome.current
 
     val subtitle =
         when {
+            phone && state.supportsVaults -> {
+                when {
+                    label == null -> "Pick the folder your notes sync to."
+                    state.paused -> "$label · paused"
+                    state.scanning -> "$label · scanning…"
+                    scan == null -> "$label · waiting for the first scan"
+                    else -> "$label · checked ${relativeTime(scan.atMillis, nowMillis())} · ${state.openFindings} open"
+                }
+            }
+
             !state.supportsVaults -> {
                 "Browsers cannot watch a folder in the background. Try the Playground to see detection on " +
                     "simulated devices, or install the desktop app."
@@ -430,7 +452,7 @@ fun VaultScreen(
             if (state.supportsVaults) {
                 if (label == null) {
                     ActionButton("Choose folder", onClick = controller::chooseVault, kind = ButtonKind.PRIMARY)
-                } else {
+                } else if (!phone) {
                     ActionButton("Scan now", onClick = controller::scanNow)
                     ActionButton(
                         if (state.paused) "Resume" else "Pause",
@@ -449,9 +471,8 @@ fun VaultScreen(
                 }
                 if (state.canaryQuestionPending) {
                     NoticeBar(
-                        "Add a small Revenant file to this folder? Each device updates its own counter. If a " +
-                            "counter ever goes backwards, your sync tool served old data. You can turn this off " +
-                            "in Settings.",
+                        "Add a small Revenant file to this folder? It shows if your sync tool serves old data. " +
+                            "You can turn it off in Settings.",
                         Palette.Ectoplasm,
                     ) {
                         ActionButton("Turn on", onClick = { controller.answerCanary(true) }, kind = ButtonKind.PRIMARY)
@@ -484,8 +505,12 @@ fun PlaygroundScreen(
     FindingsPane(
         title = "Playground",
         subtitle =
-            "Replay overwrite stories on simulated devices. The sync service is simulated; the detection " +
-                "is the same engine that watches real folders.",
+            if (LocalPhoneChrome.current) {
+                "Replay sync mishaps on simulated devices."
+            } else {
+                "Replay overwrite stories on simulated devices. The sync service is simulated; the detection " +
+                    "is the same engine that watches real folders."
+            },
         findings = state.findings,
         actions = actions,
         nowMillis = state.nowMillis,

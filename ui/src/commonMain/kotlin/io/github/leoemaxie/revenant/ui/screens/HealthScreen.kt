@@ -19,14 +19,15 @@ import io.github.leoemaxie.revenant.core.model.FindingKind
 import io.github.leoemaxie.revenant.core.stats.HealthSentences
 import io.github.leoemaxie.revenant.core.stats.VaultStats
 import io.github.leoemaxie.revenant.core.stats.WindowCounts
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.relativeTime
 import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.BarChart
 import io.github.leoemaxie.revenant.ui.components.ScrollPage
 import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.ValueRow
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.relativeTime
+import io.github.leoemaxie.revenant.ui.theme.LocalPhoneChrome
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
@@ -47,7 +48,11 @@ fun HealthScreen(
     LaunchedEffect(state.findings, state.vaultLabel) { stats = controller.stats() }
 
     Column(modifier.fillMaxWidth()) {
-        PageHeader("Health", "How often sync lost text in this folder, and when.", compact = true)
+        PageHeader(
+            "Health",
+            if (LocalPhoneChrome.current) "" else "How often sync lost text in this folder, and when.",
+            compact = true,
+        )
         ScrollPage(Modifier.weight(1f), maxContentWidth = HealthMaxWidth) {
             val current = stats
             if (state.vaultLabel == null || current == null) {
