@@ -39,11 +39,11 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
-        val desktopTest by getting {
+        getByName("desktopTest") {
             dependencies {
-                // Compose UI tests render the real screens on the JVM with the Skia renderer.
+                // Compose UI tests render the real screens on the JVM with the Skia renderer. The
+                // Compose artifacts in commonMain carry the native binaries for every desktop OS.
                 implementation(libs.compose.ui.test)
-                implementation(compose.desktop.currentOs)
             }
         }
     }

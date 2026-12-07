@@ -28,7 +28,11 @@ fun installerVersion(version: String): String {
 dependencies {
     implementation(projects.ui)
     implementation(projects.adapters.jvmFiles)
-    implementation(compose.desktop.currentOs)
+    // These carry the native binaries for every desktop OS. Packaging drops the ones it does not need.
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.swing)
     testImplementation(libs.kotlin.test)
 }
