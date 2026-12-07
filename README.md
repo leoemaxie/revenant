@@ -17,7 +17,7 @@ lost text, merge it back in, or bring back only the blocks you want.
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Getting started](#getting-started)
-- [Try the key features](#try-the-key-features)
+- [Trying it out](#trying-it-out)
 - [Usage](#usage)
 - [Command line](#command-line)
 - [Project layout](#project-layout)
@@ -76,9 +76,8 @@ clock or the network. See [`docs/architecture.md`](docs/architecture.md) and the
 
 ## Getting started
 
-Everything below was written to be followed from a fresh clone. Commands are given for Windows
-(PowerShell) and for macOS or Linux (bash). On Windows, run `.\gradlew.bat` where this page says
-`./gradlew`.
+Commands are given for Windows (PowerShell) and for macOS or Linux (bash). On Windows, run
+`.\gradlew.bat` where this page says `./gradlew`.
 
 ### 1. Install the tools
 
@@ -126,8 +125,8 @@ cd revenant
 ./gradlew :apps:desktop:run
 ```
 
-A window titled Revenant opens. Windows is the platform the desktop look was tuned on. macOS and
-Linux build from the same code but have not been tried on real machines.
+A window titled Revenant opens. It has only been used on Windows so far. macOS and Linux build from
+the same code but are untested.
 
 To build an installer for the system you are on (MSI on Windows, DMG on macOS, DEB on Linux):
 
@@ -169,9 +168,10 @@ On Windows the launcher is `apps\cli\build\install\revenant\bin\revenant.bat`. S
 **Not supported.** iOS is not supported. The web Playground is switched off, see
 [Project status](#project-status).
 
-## Try the key features
+## Trying it out
 
-You do not need real notes. Make a throwaway folder and cause the losses yourself.
+To see Revenant react without risking real notes, point it at a scratch folder and cause the
+losses by hand.
 
 ### A. The built in demo (no folder needed)
 
