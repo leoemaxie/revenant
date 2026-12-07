@@ -40,6 +40,11 @@ class VaultControllerTest {
         VaultController(services, scope, pollIntervalMillis = 3_600_000) { VaultSession.load(it, services) }
             .also { it.start() }
 
+    /** Waits for the first scan and for the findings of that scan to reach the controller state. */
+    private suspend fun VaultController.firstScanDone() {
+        state.first { it.lastScan != null && it.findings == session?.findings?.value }
+    }
+
     private suspend fun VaultController.scanAndWait() {
         // Start from a settled state: no scan running, and the controller has caught up with the
         // session. A running scan makes scanNow a no-op, and a lagging lastScan would look like
@@ -100,7 +105,7 @@ class VaultControllerTest {
 
             vault.files[note] = "a\n"
             val second = controller(services)
-            second.state.first { it.lastScan != null }
+            second.firstScanDone()
 
             assertEquals(
                 FindingKind.RESURRECTED,
@@ -128,7 +133,7 @@ class VaultControllerTest {
             first.session!!.apply(finding.id, io.github.leoemaxie.revenant.core.engine.FixChoice.Restore)
 
             val second = controller(services)
-            second.state.first { it.lastScan != null }
+            second.firstScanDone()
 
             assertEquals(1, second.state.value.findings.size)
             assertEquals(
