@@ -41,7 +41,8 @@ class VaultControllerTest {
             .also { it.start() }
 
     private suspend fun VaultController.scanAndWait() {
-        val before = state.value.lastScan?.atMillis
+        // A scan already running makes scanNow a no-op, so let it finish first.
+        val before = state.first { !it.scanning }.lastScan?.atMillis
         scanNow()
         state.first { it.lastScan != null && it.lastScan.atMillis != before && !it.scanning }
     }
