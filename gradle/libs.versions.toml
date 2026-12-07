@@ -1,7 +1,12 @@
 # Single source of truth for versions. Update here only; modules reference these aliases.
 [versions]
 kotlin = "2.4.10"
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.13.0"
+# Material 3 is published on the same version line as Compose Multiplatform from 1.13.0.
+compose-material3 = "1.13.0"
+# The icon sets are no longer released with Compose Multiplatform. 1.7.3 is the last version, and
+# the core set holds every icon the app uses.
+compose-icons = "1.7.3"
 kotlinx-coroutines = "1.10.2"
 agp = "9.5.3"
 android-compileSdk = "37"
@@ -22,6 +27,9 @@ kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "compose-icons" }
+compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose-multiplatform" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "androidx-documentfile" }
