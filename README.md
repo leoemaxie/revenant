@@ -21,6 +21,25 @@ them, merge them back in, or bring back only the blocks you want.
 - **Fixes it safely.** Restore, merge, or pick blocks. Revenant never flags its own changes.
 - **Stays private.** Everything stays on your device, and history can be encrypted.
 
+## What it looks like
+
+An older copy of a meeting note replaced the newer one. Revenant flags it, shows the evidence and
+the 12 lines that were lost, and offers to put them back.
+
+![Desktop app showing a stale version warning with its evidence and the lost lines](docs/images/desktop-finding.png)
+
+Bring back only some of the lost text by ticking blocks:
+
+![Desktop app listing three lost blocks with a checkbox on each](docs/images/desktop-choose-blocks.png)
+
+The same warning on Android, with the evidence, the lost lines and the fix buttons:
+
+<p>
+  <img src="docs/images/android-finding-list.png" alt="Android My notes screen with one high severity warning" width="240">
+  <img src="docs/images/android-finding-detail.png" alt="Android warning detail with evidence and lost lines" width="240">
+  <img src="docs/images/android-fix-options.png" alt="Android fix buttons: Restore, Merge both, Dismiss and Open timeline" width="240">
+</p>
+
 ## Run it
 
 | Target | Status | Launch |
@@ -37,6 +56,7 @@ minute without a notes folder, start the desktop app and play the built in demo.
 
 ## Contents
 
+- [What it looks like](#what-it-looks-like)
 - [Install and launch](#install-and-launch)
 - [Try the key features](#try-the-key-features)
 - [How it works](#how-it-works)
