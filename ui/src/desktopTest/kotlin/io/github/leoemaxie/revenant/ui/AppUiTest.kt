@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,7 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.VaultPath
@@ -35,6 +36,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Renders the real [App] with fake platform services and a fake vault that holds one finding of
@@ -90,6 +92,13 @@ class AppUiTest {
             Prepared(vault, services, VaultController(services, scope, pollIntervalMillis = 3_600_000) { session })
         }
 
+    /**
+     * Runs one UI test. The first test of a run loads the Skia renderer in a cold JVM, which took
+     * over a minute on a busy machine, so the limit is longer than the default of one minute.
+     */
+    private fun uiTest(block: suspend ComposeUiTest.() -> Unit) =
+        runComposeUiTest(ComposeUiTestConfig(testTimeout = 3.minutes), block)
+
     private fun ComposeUiTest.show(
         prepared: Prepared,
         width: Dp,
@@ -113,7 +122,7 @@ class AppUiTest {
 
     @Test
     fun everyKindIsListedAndExplained() =
-        runComposeUiTest {
+        uiTest {
             val prepared = prepare()
             show(prepared, 1200.dp)
 
@@ -145,7 +154,7 @@ class AppUiTest {
 
     @Test
     fun restoreWritesToTheVault() =
-        runComposeUiTest {
+        uiTest {
             val prepared = prepare()
             show(prepared, 1200.dp)
 
@@ -159,7 +168,7 @@ class AppUiTest {
 
     @Test
     fun lostLinesHaveADescriptionAndMarks() =
-        runComposeUiTest {
+        uiTest {
             val prepared = prepare()
             show(prepared, 1200.dp)
 
@@ -170,7 +179,7 @@ class AppUiTest {
 
     @Test
     fun wideWindowsShowASidebar() =
-        runComposeUiTest {
+        uiTest {
             show(prepare(), 1200.dp)
             onNodeWithContentDescription("Show keyboard shortcuts").assertExists()
             onNodeWithText("Select a haunting to see what was lost.").assertExists()
@@ -178,7 +187,7 @@ class AppUiTest {
 
     @Test
     fun mediumWindowsShowARailWithEveryDestination() =
-        runComposeUiTest {
+        uiTest {
             show(prepare(), 700.dp)
             onNodeWithContentDescription("Show keyboard shortcuts").assertExists()
             listOf("My notes", "All notes", "Health", "Playground", "Settings").forEach { title ->
@@ -188,7 +197,7 @@ class AppUiTest {
 
     @Test
     fun narrowWindowsGetABottomBarInsteadOfASidebar() =
-        runComposeUiTest {
+        uiTest {
             show(prepare(), 420.dp)
             onNodeWithContentDescription("Show keyboard shortcuts").assertDoesNotExist()
             // The bottom bar uses short labels. The top bar names the current section in full.
@@ -200,7 +209,7 @@ class AppUiTest {
 
     @Test
     fun narrowWindowsReplaceTheListWithTheDetail() =
-        runComposeUiTest {
+        uiTest {
             show(prepare(), 420.dp)
 
             open("The note was emptied")
@@ -213,7 +222,7 @@ class AppUiTest {
 
     @Test
     fun keyboardRestoreAsksFirst() =
-        runComposeUiTest {
+        uiTest {
             val prepared = prepare()
             show(prepared, 1200.dp)
 
@@ -229,7 +238,7 @@ class AppUiTest {
 
     @Test
     fun theHelpOverlayListsShortcuts() =
-        runComposeUiTest {
+        uiTest {
             show(prepare(), 1000.dp, 700.dp)
             onNodeWithContentDescription("Show keyboard shortcuts").performClick()
             waitUntil(timeoutMillis = timeout) {

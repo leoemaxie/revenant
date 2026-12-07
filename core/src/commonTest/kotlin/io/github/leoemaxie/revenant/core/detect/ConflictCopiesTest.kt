@@ -75,7 +75,9 @@ class ConflictCopiesTest {
     fun candidatesListEveryPlausibleOriginal() {
         val copy = VaultPath.of("x.sync-conflict-20261205-101500-ABCDEF1.md")
         val candidates = ConflictCopies.candidates(copy).map { it.originalPath.value }
-        assertEquals(listOf("x.md", "x.sync-conflict-20261205-101500.md"), candidates)
+        // The second entry comes from the OneDrive rule, which strips a dashed computer name such as
+        // DESKTOP-AB12CD, so it also matches the Syncthing name. It is marked ambiguous and comes last.
+        assertEquals(listOf("x.md", "x.sync-conflict.md"), candidates)
         assertEquals("x.md", ConflictCopies.match(copy)?.originalPath?.value)
     }
 }

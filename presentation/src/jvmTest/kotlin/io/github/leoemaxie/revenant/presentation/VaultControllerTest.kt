@@ -61,7 +61,9 @@ class VaultControllerTest {
         }
     }
 
-    private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(10_000) { block() } }
+    // The first test of a run starts a cold JVM, and Gradle runs other test tasks beside it, so a
+    // short limit fails on a busy machine. A real hang still fails, only later.
+    private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(60_000) { block() } }
 
     @Test
     fun detectsAndRestoresAnOverwrite() =
