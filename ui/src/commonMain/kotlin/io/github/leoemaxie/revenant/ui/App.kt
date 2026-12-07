@@ -332,7 +332,8 @@ private fun AppShell(
             }
 
             else -> {
-                val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+                // Pinned, so the back arrow and the scan button never scroll out of reach.
+                val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
                 val watching = section == Section.VAULT && vaultState.vaultLabel != null
                 val phoneBack = remember { PhoneBack() }
                 CompositionLocalProvider(LocalPhoneChrome provides true, LocalPhoneBack provides phoneBack) {

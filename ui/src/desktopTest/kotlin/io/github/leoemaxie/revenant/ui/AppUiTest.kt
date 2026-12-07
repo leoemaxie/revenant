@@ -93,7 +93,8 @@ class AppUiTest {
     private fun ComposeUiTest.show(
         prepared: Prepared,
         width: Dp,
-        height: Dp = 900.dp,
+        // Shorter than the 768 point test window, so a scroll container's viewport is really visible.
+        height: Dp = 700.dp,
     ) {
         setContent {
             Box(Modifier.requiredSize(width, height)) {
