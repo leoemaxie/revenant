@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package io.github.leoemaxie.revenant.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.engine.TimelineEntry
 import io.github.leoemaxie.revenant.core.model.VaultPath
@@ -31,7 +35,6 @@ import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.DiffBlock
 import io.github.leoemaxie.revenant.ui.components.DiffLine
-import io.github.leoemaxie.revenant.ui.components.Divider
 import io.github.leoemaxie.revenant.ui.components.LineMark
 import io.github.leoemaxie.revenant.ui.components.ListRow
 import io.github.leoemaxie.revenant.ui.components.Section
@@ -76,6 +79,7 @@ fun NotesScreen(
 
     BoxWithConstraints(modifier) {
         val wide = maxWidth >= TwoPaneWidth
+        BackHandler(enabled = !wide && selected != null) { selected = null }
         Column(Modifier.fillMaxSize()) {
             if (wide || selected == null) {
                 PageHeader(
@@ -89,7 +93,6 @@ fun NotesScreen(
                     },
                     compact = !wide,
                 )
-                Divider()
             }
             val list: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,16 +21,17 @@ import io.github.leoemaxie.revenant.core.stats.VaultStats
 import io.github.leoemaxie.revenant.core.stats.WindowCounts
 import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.BarChart
-import io.github.leoemaxie.revenant.ui.components.Divider
+import io.github.leoemaxie.revenant.ui.components.ScrollPage
 import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Txt
+import io.github.leoemaxie.revenant.ui.components.ValueRow
 import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.presentation.relativeTime
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 
-private val HealthMaxWidth = 720.dp
+private val HealthMaxWidth = 840.dp
 private val WEEKDAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 private const val PERCENT = 100
 
@@ -51,19 +48,11 @@ fun HealthScreen(
 
     Column(modifier.fillMaxWidth()) {
         PageHeader("Health", "How often sync lost text in this folder, and when.", compact = true)
-        Divider()
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = Spacing.L)
-                .widthIn(max = HealthMaxWidth),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-        ) {
+        ScrollPage(Modifier.weight(1f), maxContentWidth = HealthMaxWidth) {
             val current = stats
             if (state.vaultLabel == null || current == null) {
                 EmptyDetail("Choose a folder to see how healthy its sync is.")
-                return@Column
+                return@ScrollPage
             }
             Section("Summary") {
                 Txt(HealthSentences.summary(current), Type.Body)
@@ -78,9 +67,11 @@ fun HealthScreen(
                         WEEKDAY_SHORT.zip(current.byWeekday).joinToString(", ") { (day, count) -> "$day $count" },
                 )
             }
-            Section("By kind") {
-                KindTable("Last 7 days", current.last7Days)
-                KindTable("Last 30 days", current.last30Days)
+            Section("Last 7 days: ${current.last7Days.total}") {
+                KindRows(current.last7Days)
+            }
+            Section("Last 30 days: ${current.last30Days.total}") {
+                KindRows(current.last30Days)
             }
             if (current.falseAlarmRate.isNotEmpty()) {
                 Section("False alarms") {
@@ -90,7 +81,7 @@ fun HealthScreen(
                     )
                     current.falseAlarmRate.forEach { (kind, rate) ->
                         val total = current.allTimeByKind[kind] ?: 0L
-                        Txt("${kind.title}: ${(rate * PERCENT).toInt()}% of $total", Type.Body)
+                        ValueRow(kind.title, "${(rate * PERCENT).toInt()}% of $total")
                     }
                 }
             }
@@ -111,17 +102,10 @@ fun HealthScreen(
 }
 
 @Composable
-private fun KindTable(
-    title: String,
-    counts: WindowCounts,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-        Txt("$title: ${counts.total}", Type.Label)
-        FindingKind.entries.forEach { kind ->
-            val count = counts.byKind[kind] ?: 0
-            if (count > 0) Txt("${kind.title}: $count", Type.Body)
-        }
-    }
+private fun KindRows(counts: WindowCounts) {
+    val shown = FindingKind.entries.filter { (counts.byKind[it] ?: 0) > 0 }
+    if (shown.isEmpty()) Txt("Nothing lost.", Type.Caption)
+    shown.forEach { kind -> ValueRow(kind.title, (counts.byKind[kind] ?: 0).toString()) }
 }
 
 @Composable

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package io.github.leoemaxie.revenant.ui.screens
 
 import androidx.compose.foundation.background
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -48,7 +51,6 @@ import io.github.leoemaxie.revenant.core.simulation.Scenario
 import io.github.leoemaxie.revenant.core.text.splitLines
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
-import io.github.leoemaxie.revenant.ui.components.Divider
 import io.github.leoemaxie.revenant.ui.components.Ghost
 import io.github.leoemaxie.revenant.ui.components.LineBlock
 import io.github.leoemaxie.revenant.ui.components.NavItem
@@ -60,6 +62,7 @@ import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
 import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.presentation.relativeTime
 import io.github.leoemaxie.revenant.ui.presentation.sortedForDisplay
+import io.github.leoemaxie.revenant.ui.theme.Metrics
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
@@ -190,6 +193,8 @@ fun FindingsPane(
             .focusable(),
     ) {
         val wide = maxWidth >= TwoPaneWidth
+        // The system back gesture closes the detail first, as it does in a phone's mail app.
+        BackHandler(enabled = !wide && selected != null) { select(null) }
         val detail: @Composable (Finding) -> Unit = { finding ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 confirm?.let { fix ->
@@ -210,7 +215,6 @@ fun FindingsPane(
             if (wide || selected == null) {
                 PageHeader(title, subtitle, compact = !wide, toolbar = toolbar)
                 notice()
-                Divider()
             }
             if (wide) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -302,7 +306,7 @@ fun NoticeBar(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(Metrics.CardShape)
             .background(tint.copy(alpha = NOTICE_ALPHA))
             .padding(Spacing.M),
         verticalArrangement = Arrangement.spacedBy(Spacing.S),

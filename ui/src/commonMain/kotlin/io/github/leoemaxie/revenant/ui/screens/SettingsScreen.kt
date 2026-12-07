@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,15 +20,17 @@ import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
 import io.github.leoemaxie.revenant.ui.components.Chip
-import io.github.leoemaxie.revenant.ui.components.Divider
+import io.github.leoemaxie.revenant.ui.components.Choice
+import io.github.leoemaxie.revenant.ui.components.ScrollPage
 import io.github.leoemaxie.revenant.ui.components.Section
-import io.github.leoemaxie.revenant.ui.components.Tabs
+import io.github.leoemaxie.revenant.ui.components.SettingRow
 import io.github.leoemaxie.revenant.ui.components.TextInput
 import io.github.leoemaxie.revenant.ui.components.ToggleRow
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.WrapRow
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
 import io.github.leoemaxie.revenant.ui.presentation.AppSettings
+import io.github.leoemaxie.revenant.ui.presentation.Appearance
 import io.github.leoemaxie.revenant.ui.presentation.BYTES_PER_MEBIBYTE
 import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.presentation.intervalLabel
@@ -43,7 +41,7 @@ import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 import kotlinx.coroutines.launch
 
-private val SettingsMaxWidth = 720.dp
+private val SettingsMaxWidth = 840.dp
 private val NOTIFICATION_CHOICES: List<Severity?> = listOf(null, Severity.HIGH, Severity.MEDIUM, Severity.LOW)
 private val REVISION_CHOICES = listOf(10, 20, 50)
 private val SIZE_CHOICES = listOf(1, 5, 10).map { it * BYTES_PER_MEBIBYTE }
@@ -53,6 +51,7 @@ private val SIZE_CHOICES = listOf(1, 5, 10).map { it * BYTES_PER_MEBIBYTE }
 fun SettingsScreen(
     controller: VaultController,
     services: PlatformServices,
+    appearance: Appearance,
     modifier: Modifier = Modifier,
 ) {
     val state by controller.state.collectAsState()
@@ -63,15 +62,7 @@ fun SettingsScreen(
 
     Column(modifier.fillMaxWidth()) {
         PageHeader("Settings", "Changes are saved at once and apply from the next scan.", compact = true)
-        Divider()
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = Spacing.L)
-                .widthIn(max = SettingsMaxWidth),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-        ) {
+        ScrollPage(Modifier.weight(1f), maxContentWidth = SettingsMaxWidth) {
             state.message?.let { message ->
                 NoticeBar(message, Palette.Candle) {
                     ActionButton("OK", onClick = controller::dismissMessage, kind = ButtonKind.QUIET)
@@ -79,25 +70,44 @@ fun SettingsScreen(
             }
 
             Section("Folder") {
-                Txt(state.vaultLabel?.let { "Watching $it." } ?: "No folder chosen yet.", Type.Body)
-                ActionButton(
-                    if (hasVault) "Choose another folder" else "Choose folder",
-                    onClick = controller::chooseVault,
-                    kind = if (hasVault) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
-                )
+                SettingRow(
+                    title = state.vaultLabel?.let { "Watching $it" } ?: "No folder chosen yet",
+                    description = if (hasVault) null else "Choose the folder your notes sync to.",
+                ) {
+                    ActionButton(
+                        if (hasVault) "Choose another folder" else "Choose folder",
+                        onClick = controller::chooseVault,
+                        kind = if (hasVault) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
+                    )
+                }
+            }
+
+            if (appearance.available) {
+                Section("Appearance") {
+                    ToggleRow(
+                        "Use system colors",
+                        appearance.useSystemColors,
+                        onChange = { on -> scope.launch { appearance.setUseSystemColors(on) } },
+                        description = "Take the colors from your wallpaper. Turn off to use Revenant's own green.",
+                    )
+                }
             }
 
             if (!hasVault) {
                 Txt("Choose a folder to change the settings below. They are kept per folder.", Type.Caption)
                 About(services)
-                return@Column
+                return@ScrollPage
             }
 
             Section("Watching") {
-                Txt("Scan every", Type.Label)
-                Tabs(AppSettings.POLL_CHOICES, settings.pollIntervalMillis, ::intervalLabel, onSelect = { choice ->
-                    controller.updateSettings { it.copy(pollIntervalMillis = choice) }
-                })
+                SettingRow("Scan every") {
+                    Choice(
+                        AppSettings.POLL_CHOICES,
+                        settings.pollIntervalMillis,
+                        ::intervalLabel,
+                        onSelect = { choice -> controller.updateSettings { it.copy(pollIntervalMillis = choice) } },
+                    )
+                }
                 ToggleRow(
                     "Keep watching when closed",
                     settings.keepWatchingWhenClosed,
@@ -123,10 +133,17 @@ fun SettingsScreen(
             }
 
             Section("Notifications") {
-                Tabs(NOTIFICATION_CHOICES, settings.notifyMinimumSeverity, ::notificationLabel, onSelect = { choice ->
-                    controller.updateSettings { it.copy(notifyMinimumSeverity = choice) }
-                    if (choice != null) scope.launch { services.requestNotifications() }
-                })
+                SettingRow("Notify me about") {
+                    Choice(
+                        NOTIFICATION_CHOICES,
+                        settings.notifyMinimumSeverity,
+                        ::notificationLabel,
+                        onSelect = { choice ->
+                            controller.updateSettings { it.copy(notifyMinimumSeverity = choice) }
+                            if (choice != null) scope.launch { services.requestNotifications() }
+                        },
+                    )
+                }
                 if (settings.notifyMinimumSeverity != null && !services.notificationsAllowed()) {
                     Txt(
                         "Notifications are turned off for Revenant in the system settings.",
@@ -143,21 +160,11 @@ fun SettingsScreen(
                     onAdd = { raw ->
                         val value = raw.trim().removePrefix(".").lowercase()
                         if (value.isNotEmpty()) {
-                            controller.updatePolicy {
-                                it.copy(
-                                    watchedExtensions =
-                                        it.watchedExtensions + value,
-                                )
-                            }
+                            controller.updatePolicy { it.copy(watchedExtensions = it.watchedExtensions + value) }
                         }
                     },
                     onRemove = { value ->
-                        controller.updatePolicy {
-                            it.copy(
-                                watchedExtensions =
-                                    it.watchedExtensions - value,
-                            )
-                        }
+                        controller.updatePolicy { it.copy(watchedExtensions = it.watchedExtensions - value) }
                     },
                 )
                 Txt("Ignored folders", Type.Label)
@@ -171,12 +178,7 @@ fun SettingsScreen(
                         }
                     },
                     onRemove = { value ->
-                        controller.updatePolicy {
-                            it.copy(
-                                ignoredDirectories =
-                                    it.ignoredDirectories - value,
-                            )
-                        }
+                        controller.updatePolicy { it.copy(ignoredDirectories = it.ignoredDirectories - value) }
                     },
                 )
                 Txt("Ignored files", Type.Label)
@@ -196,15 +198,16 @@ fun SettingsScreen(
                     description =
                         "Reopened tasks, lost headings and front matter dates count as evidence in Markdown notes.",
                 )
-                Txt("Versions kept per file", Type.Label)
-                Tabs(REVISION_CHOICES, policy.revisionsPerFile, { it.toString() }, onSelect = { choice ->
-                    controller.updatePolicy { it.copy(revisionsPerFile = choice) }
-                })
-                Txt("Largest file to watch", Type.Label)
-                Tabs(SIZE_CHOICES, policy.maxFileBytes, ::mebibytesLabel, onSelect = { choice ->
-                    controller.updatePolicy { it.copy(maxFileBytes = choice) }
-                })
-                Txt("More history uses more disk.", Type.Caption)
+                SettingRow("Versions kept per file", description = "More history uses more disk.") {
+                    Choice(REVISION_CHOICES, policy.revisionsPerFile, { it.toString() }, onSelect = { choice ->
+                        controller.updatePolicy { it.copy(revisionsPerFile = choice) }
+                    })
+                }
+                SettingRow("Largest file to watch") {
+                    Choice(SIZE_CHOICES, policy.maxFileBytes, ::mebibytesLabel, onSelect = { choice ->
+                        controller.updatePolicy { it.copy(maxFileBytes = choice) }
+                    })
+                }
             }
 
             Section("Canary") {
@@ -221,15 +224,12 @@ fun SettingsScreen(
                 TextInput(
                     value = label,
                     onValueChange = { label = it.replace('\n', ' ') },
+                    modifier = Modifier.fillMaxWidth(),
                     placeholder = services.platformName,
                     label = "This device's name",
                     onDone = { controller.updateSettings { it.copy(deviceLabel = label.trim().ifEmpty { null }) } },
                     onFocusLost = {
-                        controller.updateSettings {
-                            it.copy(
-                                deviceLabel = label.trim().ifEmpty { null },
-                            )
-                        }
+                        controller.updateSettings { it.copy(deviceLabel = label.trim().ifEmpty { null }) }
                     },
                 )
                 ToggleRow(

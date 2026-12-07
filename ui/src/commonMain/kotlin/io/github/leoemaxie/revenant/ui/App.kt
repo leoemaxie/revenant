@@ -2,13 +2,13 @@ package io.github.leoemaxie.revenant.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +16,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -44,13 +64,12 @@ import androidx.compose.ui.unit.dp
 import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
-import io.github.leoemaxie.revenant.ui.components.Divider
 import io.github.leoemaxie.revenant.ui.components.Ghost
 import io.github.leoemaxie.revenant.ui.components.NavItem
 import io.github.leoemaxie.revenant.ui.components.Panel
 import io.github.leoemaxie.revenant.ui.components.Txt
-import io.github.leoemaxie.revenant.ui.components.VerticalDivider
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
+import io.github.leoemaxie.revenant.ui.presentation.Appearance
 import io.github.leoemaxie.revenant.ui.presentation.PlaygroundController
 import io.github.leoemaxie.revenant.ui.presentation.VaultController
 import io.github.leoemaxie.revenant.ui.screens.HealthScreen
@@ -59,19 +78,23 @@ import io.github.leoemaxie.revenant.ui.screens.PlaygroundScreen
 import io.github.leoemaxie.revenant.ui.screens.SettingsScreen
 import io.github.leoemaxie.revenant.ui.screens.VaultScreen
 import io.github.leoemaxie.revenant.ui.screens.Walkthrough
+import io.github.leoemaxie.revenant.ui.theme.Brand
+import io.github.leoemaxie.revenant.ui.theme.Metrics
 import io.github.leoemaxie.revenant.ui.theme.Palette
+import io.github.leoemaxie.revenant.ui.theme.RevenantTheme
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 
 /** The top level sections of the app. */
 enum class Section(
     val title: String,
+    val icon: ImageVector,
 ) {
-    VAULT("My notes"),
-    NOTES("All notes"),
-    HEALTH("Health"),
-    PLAYGROUND("Playground"),
-    SETTINGS("Settings"),
+    VAULT("My notes", Icons.Filled.Home),
+    NOTES("All notes", Icons.AutoMirrored.Filled.List),
+    HEALTH("Health", Icons.Filled.Favorite),
+    PLAYGROUND("Playground", Icons.Filled.PlayArrow),
+    SETTINGS("Settings", Icons.Filled.Settings),
 }
 
 /** Keyboard shortcuts, listed in the help overlay. */
@@ -99,8 +122,10 @@ fun rememberVaultController(services: PlatformServices): VaultController {
  * The whole Revenant user interface. Every platform's entry point calls this with its own
  * [PlatformServices]; nothing below this function is platform specific.
  *
- * Wide windows get a sidebar and a full width workspace, like a desktop app. Narrow screens get
- * a title bar and a bottom navigation bar, like a phone app.
+ * The layout follows the window width. Narrow windows, such as a phone, get a top bar and a bottom
+ * navigation bar. Medium windows get a navigation rail. Wide windows get a sidebar and a full width
+ * workspace, like a desktop app. Colors come from the system where the platform offers them and
+ * the user allows it, and from Revenant's own scheme otherwise.
  *
  * @param controller pass one in when the platform keeps watching without a window, such as the
  * desktop tray.
@@ -112,7 +137,22 @@ fun App(
     controller: VaultController = rememberVaultController(services),
     initialFindingId: String? = null,
 ) {
-    Palette.use(dark = isSystemInDarkTheme())
+    Metrics.desktop = services.desktopStyle
+    val appearance = remember(services) { Appearance(services) }
+    LaunchedEffect(appearance) { appearance.load() }
+    val dark = isSystemInDarkTheme()
+    val scheme = (if (appearance.useSystemColors) services.systemColorScheme(dark) else null) ?: Brand.scheme(dark)
+    RevenantTheme(scheme) { AppShell(services, controller, appearance, initialFindingId) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppShell(
+    services: PlatformServices,
+    controller: VaultController,
+    appearance: Appearance,
+    initialFindingId: String?,
+) {
     val playground = remember { PlaygroundController() }
     var section by remember { mutableStateOf(if (services.supportsVaults) Section.VAULT else Section.PLAYGROUND) }
     var timelinePath by remember { mutableStateOf<VaultPath?>(null) }
@@ -193,7 +233,7 @@ fun App(
                 }
 
                 Section.SETTINGS -> {
-                    SettingsScreen(controller, services, modifier = contentModifier)
+                    SettingsScreen(controller, services, appearance, modifier = contentModifier)
                 }
             }
         }
@@ -203,7 +243,6 @@ fun App(
         Modifier
             .fillMaxSize()
             .background(Palette.Background)
-            .safeDrawingPadding()
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when {
@@ -217,81 +256,120 @@ fun App(
             .focusable(),
     ) {
         val sections = Section.entries.filter { services.supportsVaults || it == Section.PLAYGROUND }
-        if (maxWidth >= SidebarBreakpoint) {
-            Row(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier
-                        .width(SidebarWidth)
-                        .fillMaxHeight()
-                        .background(Palette.Surface)
-                        .padding(Spacing.M),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                ) {
-                    Row(
-                        Modifier.padding(start = Spacing.S, top = Spacing.S, bottom = Spacing.L),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        val isSelected: (Section) -> Boolean = { it == section && !showWalkthrough }
+        val badge: (Section) -> Int = { if (it == Section.VAULT) open else 0 }
+        when {
+            maxWidth >= SidebarBreakpoint -> {
+                Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Column(
+                        Modifier.width(SidebarWidth).fillMaxHeight().padding(Spacing.M),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
                     ) {
-                        Ghost(size = LogoSize, haunted = open > 0)
-                        Txt("Revenant", Type.Heading)
+                        Row(
+                            Modifier.padding(start = Spacing.S, top = Spacing.S, bottom = Spacing.L),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                        ) {
+                            Ghost(size = LogoSize, haunted = open > 0)
+                            Txt("Revenant", Type.Heading)
+                        }
+                        sections.forEach { item ->
+                            NavItem(
+                                label = item.title,
+                                selected = isSelected(item),
+                                onClick = { section = item },
+                                modifier = Modifier.fillMaxWidth(),
+                                count = badge(item),
+                                icon = item.icon,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        HelpButton(onClick = { help = true })
                     }
-                    sections.forEach { item ->
-                        NavItem(
-                            label = item.title,
-                            selected = item == section && !showWalkthrough,
-                            onClick = { section = item },
-                            modifier = Modifier.fillMaxWidth(),
-                            count = if (item == Section.VAULT) open else 0,
-                        )
-                    }
-                    Column(Modifier.weight(1f)) {}
-                    Txt(
-                        "Press ? for keyboard shortcuts.",
-                        Type.Caption,
-                        Modifier.padding(horizontal = Spacing.S),
-                    )
-                    Txt(
-                        "Local only. Nothing leaves this device.",
-                        Type.Caption,
-                        Modifier.padding(Spacing.S),
-                    )
+                    content(Modifier.weight(1f).fillMaxHeight().padding(horizontal = Spacing.Xl))
                 }
-                VerticalDivider()
-                content(Modifier.weight(1f).fillMaxHeight().padding(horizontal = Spacing.Xl))
             }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    Ghost(size = LogoSize, haunted = open > 0)
-                    Txt("Revenant", Type.Heading)
-                }
-                content(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.L))
-                Divider()
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Palette.Surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(Spacing.S),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    sections.forEach { item ->
-                        NavItem(
-                            label = item.title,
-                            selected = item == section && !showWalkthrough,
-                            onClick = { section = item },
-                            count = if (item == Section.VAULT) open else 0,
-                            centered = true,
-                        )
+
+            maxWidth >= RailBreakpoint -> {
+                Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    NavigationRail(
+                        containerColor = Palette.Background,
+                        header = { Ghost(size = LogoSize, haunted = open > 0) },
+                    ) {
+                        sections.forEach { item ->
+                            NavigationRailItem(
+                                selected = isSelected(item),
+                                onClick = { section = item },
+                                icon = { NavIcon(item, badge(item)) },
+                                label = { Text(item.title, maxLines = 1) },
+                                alwaysShowLabel = true,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        HelpButton(onClick = { help = true })
                     }
+                    content(Modifier.weight(1f).fillMaxHeight().padding(horizontal = Spacing.L))
+                }
+            }
+
+            else -> {
+                Scaffold(
+                    containerColor = Palette.Background,
+                    topBar = {
+                        TopAppBar(
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                                ) {
+                                    Ghost(size = BarLogoSize, haunted = open > 0)
+                                    Txt("Revenant", Type.Heading)
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.Background),
+                        )
+                    },
+                    bottomBar = {
+                        NavigationBar {
+                            sections.forEach { item ->
+                                NavigationBarItem(
+                                    selected = isSelected(item),
+                                    onClick = { section = item },
+                                    icon = { NavIcon(item, badge(item)) },
+                                    label = { Text(item.title, maxLines = 1) },
+                                )
+                            }
+                        }
+                    },
+                ) { padding ->
+                    content(Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.L))
                 }
             }
         }
         if (help) ShortcutHelp(onClose = { help = false })
+    }
+}
+
+/** The navigation icon of [item], with a count badge when [count] is above zero. */
+@Composable
+private fun NavIcon(
+    item: Section,
+    count: Int,
+) {
+    if (count > 0) {
+        BadgedBox(badge = { Badge { Text(count.toString()) } }) {
+            Icon(item.icon, contentDescription = null)
+        }
+    } else {
+        Icon(item.icon, contentDescription = null)
+    }
+}
+
+/** Opens the keyboard shortcut list. Shown where there is room for it, which is wide windows. */
+@Composable
+private fun HelpButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Filled.Info, contentDescription = "Show keyboard shortcuts")
     }
 }
 
@@ -319,9 +397,14 @@ private fun ShortcutHelp(onClose: () -> Unit) {
     }
 }
 
-private val SidebarBreakpoint = 720.dp
-private val SidebarWidth = 220.dp
+/** At this width and above the navigation is a sidebar with labels. */
+private val SidebarBreakpoint = 840.dp
+
+/** At this width and above, and below [SidebarBreakpoint], the navigation is a rail. */
+private val RailBreakpoint = 600.dp
+private val SidebarWidth get() = Metrics.pick(220.dp, 240.dp)
 private val LogoSize = 36.dp
+private val BarLogoSize = 28.dp
 private val HelpWidth = 520.dp
 private val ShortcutKeyWidth = 150.dp
 private const val SCRIM_ALPHA = 0.55f
