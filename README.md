@@ -1,80 +1,52 @@
 # Revenant
 
+**Catches the moment a sync tool overwrites your notes, and gets the lost text back.**
+
 [![CI](https://github.com/leoemaxie/revenant/actions/workflows/ci.yml/badge.svg)](https://github.com/leoemaxie/revenant/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
 
-Revenant watches a folder of notes and warns you when a sync tool silently replaces newer text with
-older text, empties a note, deletes it, or leaves a conflict copy behind. You can then restore the
-lost text, merge it back in, or bring back only the blocks you want.
+You keep notes as plain files and sync them between a phone, a laptop and a tablet. One day a device
+that was offline comes back, and its older copy of a note replaces the one you edited this morning.
+There is no error. You find out weeks later, when you look for a paragraph and it is gone.
 
-> **Status: early development.** The engine, the desktop and Android apps and the command line
-> tool build and run. See [Project status](#project-status).
+Revenant watches the folder, keeps a short local history of every file, and warns you when a file
+changes in a way that looks like lost work. It shows exactly which lines were lost. You can restore
+them, merge them back in, or bring back only the blocks you want.
+
+- **Finds the loss.** Stale versions coming back, notes emptied or deleted, and conflict copies left
+  by Syncthing, Dropbox, Nextcloud, ownCloud, Obsidian Sync, OneDrive, iCloud Drive and Google Drive.
+- **Explains it.** Every warning comes with plain evidence, such as "the new content is identical to
+  a version from 3 saves ago". There is no model in the detection path.
+- **Fixes it safely.** Restore, merge, or pick blocks. Revenant never flags its own changes.
+- **Stays private.** Everything stays on your device, and history can be encrypted.
+
+## Run it
+
+| Target | Status | Launch |
+| --- | --- | --- |
+| Desktop (Windows, macOS, Linux) | Used on Windows. macOS and Linux build from the same code but are untested. | `./gradlew :apps:desktop:run` |
+| Android 8.0 or newer | Builds and runs. | `./gradlew :apps:android:installDebug` |
+| Command line and terminal interface | Builds and runs on any system with JDK 21. | `./gradlew :apps:cli:installDist` |
+| Web Playground | Switched off. See [Project status](#project-status). | |
+| iOS | Not supported. | |
+
+The next section has the full steps, including the tools to install first. To see Revenant work in a
+minute without a notes folder, start the desktop app and play the built in demo. See
+[Try the key features](#try-the-key-features).
 
 ## Contents
 
-- [Why Revenant](#why-revenant)
-- [Features](#features)
+- [Install and launch](#install-and-launch)
+- [Try the key features](#try-the-key-features)
 - [How it works](#how-it-works)
-- [Getting started](#getting-started)
-- [Trying it out](#trying-it-out)
-- [Usage](#usage)
-- [Command line](#command-line)
+- [Features](#features)
+- [Limitations](#limitations)
 - [Project layout](#project-layout)
 - [Project status](#project-status)
-- [Limitations](#limitations)
-- [Contributing](#contributing)
-- [Security](#security)
-- [License](#license)
+- [Contributing, security and license](#contributing-security-and-license)
 
-## Why Revenant
-
-If you keep notes as plain files and sync them across a phone, a laptop and a tablet, you have
-probably lost text without seeing an error. A device that was offline comes back and its older copy
-wins. Two devices save at once and one edit disappears, or ends up in a copy nobody opens. Nothing
-warns you, and you notice weeks later when you look for a paragraph that is gone.
-
-Revenant keeps a short local history of every file in the folder and flags the moment a file changes
-in a way that looks like lost work. It shows exactly which lines were lost.
-
-## Features
-
-- Detects stale versions coming back, newer edits overwritten by older ones, notes emptied, large
-  deletions, notes that vanished, and near copies of older versions.
-- Finds sync conflict copies from Syncthing, Dropbox, Nextcloud, ownCloud and Obsidian Sync, and
-  copies from OneDrive, iCloud Drive and Google Drive that resemble their original. Merge the copy
-  into the original, keep one of the two, and the copy is removed.
-- An optional canary file per device reveals when the sync tool served older data, before it costs
-  a real note.
-- Recognises renames and text moved to another note, so refactoring your notes is not reported as
-  loss. Markdown tasks reopened, headings lost and front matter dates going backwards count as
-  evidence.
-- Explains each finding with plain evidence, such as "the new content is identical to a version from
-  3 saves ago".
-- Restores the overwritten version, three way merges it with the incoming one, or brings back only
-  the blocks you choose. Conflicts are marked inside the file so nothing is silently dropped.
-- A timeline of every stored version of a note, and a health page that says how often sync lost
-  text and when.
-- Never flags its own restores, even across a restart.
-- Keeps watching with the window closed: in the tray on desktop, in the background on Android, with
-  notifications.
-- History can be encrypted: always on Android with a Keystore key, with a passphrase on desktop.
-- A command line tool with JSON output for scripts and hooks.
-- Runs on desktop (JVM) and Android from one shared Kotlin codebase.
-
-## How it works
-
-The engine in `core/` is common Kotlin with no dependencies. It hashes each file with SHA-256,
-compares new content with stored revisions using a Myers line diff, gathers plain signals, and
-classifies them with a fixed rule table. See [`docs/detection.md`](docs/detection.md).
-
-There is no model in the detection path. Every finding can be explained line by line.
-
-Platform code only lists, writes and deletes files. The engine never touches the file system, the
-clock or the network. See [`docs/architecture.md`](docs/architecture.md) and the
-[architecture decision records](docs/adr).
-
-## Getting started
+## Install and launch
 
 Commands are given for Windows (PowerShell) and for macOS or Linux (bash). On Windows, run
 `.\gradlew.bat` where this page says `./gradlew`.
@@ -100,8 +72,8 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21"   # Windows
 export JAVA_HOME=/path/to/jdk-21                              # macOS or Linux
 ```
 
-The Gradle wrapper is committed. It downloads Gradle 9.6.0 and the dependencies on first use, so the
-first build needs internet access and takes several minutes.
+The Gradle wrapper is committed. It downloads Gradle and the dependencies on first use, so the first
+build needs internet access and takes several minutes.
 
 ### 2. Get the code
 
@@ -110,14 +82,7 @@ git clone https://github.com/leoemaxie/revenant.git
 cd revenant
 ```
 
-### 3. Check that it builds
-
-```bash
-./gradlew ktlintCheck
-./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
-```
-
-### 4. Run on each target
+### 3. Run on each target
 
 **Desktop (Windows, macOS, Linux).** Needs only the JDK.
 
@@ -125,10 +90,8 @@ cd revenant
 ./gradlew :apps:desktop:run
 ```
 
-A window titled Revenant opens. It has only been used on Windows so far. macOS and Linux build from
-the same code but are untested.
-
-To build an installer for the system you are on (MSI on Windows, DMG on macOS, DEB on Linux):
+A window titled Revenant opens. To build an installer for the system you are on (MSI on Windows, DMG
+on macOS, DEB on Linux):
 
 ```bash
 ./gradlew :apps:desktop:packageDistributionForCurrentOS
@@ -155,7 +118,7 @@ so Windows SmartScreen or macOS Gatekeeper will warn before the first start.
    `apps/android/build/outputs/apk/debug/`. Copy it to a phone and open it, allowing installs from
    your file manager when asked.
 
-**Command line tool (any system with JDK 21).**
+**Command line tool and terminal interface (any system with JDK 21).**
 
 ```bash
 ./gradlew :apps:cli:installDist
@@ -163,15 +126,19 @@ apps/cli/build/install/revenant/bin/revenant --version
 ```
 
 On Windows the launcher is `apps\cli\build\install\revenant\bin\revenant.bat`. See
-[`apps/cli/README.md`](apps/cli/README.md) for every command.
+[`apps/cli/README.md`](apps/cli/README.md) for every command, the exit codes and the JSON fields.
 
-**Not supported.** iOS is not supported. The web Playground is switched off, see
-[Project status](#project-status).
+### 4. Check the build (optional)
 
-## Trying it out
+```bash
+./gradlew ktlintCheck
+./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
+```
 
-To see Revenant react without risking real notes, point it at a scratch folder and cause the
-losses by hand.
+## Try the key features
+
+To see Revenant react without risking real notes, use the built in demo, or point it at a scratch
+folder and cause the losses by hand.
 
 ### A. The built in demo (no folder needed)
 
@@ -182,7 +149,7 @@ losses by hand.
 
 ### B. A real stale version coming back (desktop app)
 
-Create a folder with one note and keep it open in your file manager.
+Create a folder with one note.
 
 ```powershell
 mkdir $HOME\revenant-demo; cd $HOME\revenant-demo      # Windows
@@ -195,7 +162,8 @@ echo "first draft" > plan.md
 ```
 
 1. In the app, choose the `revenant-demo` folder (**Choose your notes folder** in the walkthrough,
-   **Choose folder** on My notes, or Settings, **Choose another folder**). The scan runs every four seconds.
+   **Choose folder** on My notes, or Settings, **Choose another folder**). The scan runs every four
+   seconds.
 2. Add lines and wait one scan so Revenant stores the new version.
 
    ```powershell
@@ -222,10 +190,10 @@ echo "first draft" > plan.md
    - Delete a note for **The note vanished**.
    - Copy a note to `plan.sync-conflict-20260101-101500-ABCDEF1.md` with extra text for **A sync
      conflict left a copy**, then use **Merge into original**.
-6. Other screens: **All notes** (timeline of every version), **Health** (how often and when), and
-   **Settings** (scan interval, notification level, file types, encryption). Press `F1` or `?` for
-   keyboard shortcuts. Resize the window to see the layout change between sidebar, rail and bottom
-   navigation.
+6. Other screens: **All notes** (every stored version of a note), **Health** (how often sync lost
+   text, and when), and **Settings** (scan interval, notifications, file types, encryption). Press
+   `F1` or `?` for keyboard shortcuts. Resize the window to see the layout change between sidebar,
+   rail and bottom navigation.
 
 ### C. The same thing from the command line
 
@@ -240,8 +208,8 @@ $REVENANT restore . <finding-id> --yes               # writes the lost text back
 $REVENANT tui .                                      # or browse and fix it in a full screen interface
 ```
 
-On Windows use `revenant.bat` and PowerShell syntax for the file writes. The CLI keeps its own
-history, separate from the desktop app.
+On Windows use `revenant.bat` and PowerShell syntax for the file writes. The command line tool keeps
+its own history, separate from the desktop app.
 
 ### D. On Android
 
@@ -249,67 +217,42 @@ history, separate from the desktop app.
    Documents; copy files in with Android Studio's Device Explorer or Device File Explorer.
 2. Allow notifications when asked.
 3. Change a note in that folder (edit it in a text editor app, or replace it from Device Explorer),
-   then put the old text back. The app scans when it is open and about every 15 minutes in the
-   background. To see a result at once, keep the app open: it scans every few seconds.
-4. Open the finding and restore it. If you turn on dynamic colors, Settings has **Use system
-   colors** to switch between the wallpaper colors and Revenant's own.
+   then put the old text back. The app scans every few seconds while it is open, and about every 15
+   minutes in the background.
+4. Open the finding and restore it. On Android 12 or newer, Settings has **Use system colors** to
+   switch between the wallpaper colors and Revenant's own.
 
 ### E. Real sync tools (optional)
 
 `bash integration/syncthing/run.sh` runs scenarios against real Syncthing devices in Docker. See
 [`docs/integration.md`](docs/integration.md).
 
-## Usage
+## How it works
 
-1. Start the app. The first time, a short walkthrough shows a real overwrite on simulated devices.
-2. Choose the folder your notes live in. Optionally turn on the canary when Revenant asks.
-3. Keep working. Revenant scans the folder every four seconds while the app runs, and keeps
-   watching from the tray or in the background when you close it.
-4. When a file changes in a suspicious way, a finding appears with the evidence, and a notification
-   if you allowed them.
-5. Open the finding, compare the lines, then restore, merge, choose blocks, or dismiss it with a
-   reason. Press `?` for keyboard shortcuts.
+The engine in `core/` is common Kotlin with no dependencies. It hashes each file with SHA-256,
+compares new content with stored revisions using a Myers line diff, gathers plain signals, and
+classifies them with a fixed rule table. See [`docs/detection.md`](docs/detection.md).
 
-## Command line
+There is no model in the detection path, so every finding can be explained line by line. The engine
+never touches the file system, the clock or the network. Platform code lists, writes and deletes
+files for it. See [`docs/architecture.md`](docs/architecture.md) and the
+[architecture decision records](docs/adr).
 
-```bash
-revenant scan ~/Notes --json         # exit code 1 when open findings exist
-revenant findings ~/Notes
-revenant restore ~/Notes <finding-id> --yes
-revenant tui ~/Notes                  # full screen interface: browse, compare and fix findings
-```
+## Features
 
-See [`apps/cli/README.md`](apps/cli/README.md) for every command, the exit codes and the JSON fields.
-
-## Project layout
-
-| Path | Role |
-| --- | --- |
-| `core/` | Detection engine, diff, merge, SHA-256, store codec, canary, stats, simulator. Common Kotlin, no dependencies. |
-| `presentation/` | The vault session, controllers and `PlatformServices`. No Compose, so the app and the terminal interface share it. |
-| `ui/` | Compose Multiplatform screens, components and theme. |
-| `adapters/jvm-files/` | JVM file access shared by the desktop app and the CLI. |
-| `apps/desktop/` | Desktop entry point, tray, start at login, history encryption. |
-| `apps/android/` | Android entry point, background worker, Storage Access Framework vault. |
-| `apps/cli/` | The `revenant` command line tool. |
-| `apps/web/` | Browser Playground. Currently disabled in the build. |
-| `integration/` | Tests against real Syncthing devices in Docker. |
-| `docs/` | Architecture, detection rules, decision records, roadmap and release guide. See [`docs/README.md`](docs/README.md). |
-
-Dependencies point one way: `apps` to `ui` to `core`, and `apps` to `adapters` to `core`.
-
-## Project status
-
-Continuous integration runs style checks, the JVM tests, the Android debug build and a coverage
-report on every push and pull request. The badge at the top shows the current result. Tags build
-installers into a draft release.
-
-Two parts are outside that:
-
-| Area | State |
-| --- | --- |
-| Integration tests | The Syncthing harness runs by hand and needs Docker. See [`docs/integration.md`](docs/integration.md). |
-| Web Playground | Disabled. Restore the `wasmJs` targets in `core` and `ui` and include `:apps:web` in `settings.gradle.kts` to use it. |
+- Detects stale versions, newer edits overwritten by older ones, emptied notes, large deletions,
+  vanished notes, and near copies of older versions.
+- Finds sync conflict copies and merges them back into the original.
+- Recognises renames and text moved to another note, so reorganising notes is not reported as loss.
+  Reopened Markdown tasks, lost headings and front matter dates that go backwards count as evidence.
+- An optional canary file, one per device, shows when the sync tool served older data before it
+  costs a real note. Each device updates its own counter, and a counter that goes backwards is the
+  signal.
+- A timeline of every stored version of a note, and a health page.
+- Keeps watching with the window closed: in the tray on desktop, in the background on Android, with
+  notifications.
+- History can be encrypted: always on Android with a Keystore key, with a passphrase on desktop.
+- A command line tool with JSON output for scripts and hooks, and a full screen terminal interface.
 
 ## Limitations
 
@@ -318,23 +261,46 @@ Two parts are outside that:
 - A change that keeps both a file's size and its modified time is seen at the next full read, at
   most 15 scans later.
 - It does not read binary files or files over 1 MiB by default.
-- On Android, writing through the Storage Access Framework is verified but not atomic.
 - On Android, background scans run about every 15 minutes, and Doze can delay them further when
-  the phone is idle.
+  the phone is idle. Writing through the Storage Access Framework is verified but not atomic.
 - Conflict copy names follow each tool's published naming and have not yet been checked against
   real conflicts from every tool.
 - Desktop installers are unsigned.
-- iOS is not supported yet.
+- iOS is not supported.
 
-## Contributing
+## Project layout
+
+| Path | Role |
+| --- | --- |
+| `core/` | Detection engine, diff, merge, SHA-256, store codec, canary, stats, simulator. Common Kotlin, no dependencies. |
+| `presentation/` | The vault session, controllers and `PlatformServices`. No Compose, so the app and the terminal interface share it. |
+| `ui/` | Compose Multiplatform screens, components and theme. |
+| `adapters/jvm-files/` | JVM file access shared by the desktop app and the command line tool. |
+| `apps/desktop/` | Desktop entry point, tray, start at login, history encryption. |
+| `apps/android/` | Android entry point, background worker, Storage Access Framework vault. |
+| `apps/cli/` | The `revenant` command line tool and terminal interface. |
+| `apps/web/` | Browser Playground. Currently disabled in the build. |
+| `integration/` | Tests against real Syncthing devices in Docker. |
+| `docs/` | Architecture, detection rules, decision records, roadmap and release guide. See [`docs/README.md`](docs/README.md). |
+
+Dependencies point one way: `apps` to `ui` to `presentation` to `core`, and `apps` to `adapters` to
+`core`.
+
+## Project status
+
+Early development. Continuous integration runs style checks, the JVM tests, the Android debug build
+and a coverage report on every push and pull request. The badge at the top shows the current result.
+Tags build installers into a draft release.
+
+Two parts are outside that:
+
+| Area | State |
+| --- | --- |
+| Integration tests | The Syncthing harness runs by hand and needs Docker. See [`docs/integration.md`](docs/integration.md). |
+| Web Playground | Disabled. Restore the `wasmJs` targets in `core`, `presentation` and `ui` and include `:apps:web` in `settings.gradle.kts` to use it. |
+
+## Contributing, security and license
 
 Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. Contributors and coding
-agents should also read [`AGENTS.md`](AGENTS.md) for the architecture rules.
-
-## Security
-
-Report vulnerabilities privately. See [`SECURITY.md`](SECURITY.md).
-
-## License
-
-Released under the [MIT License](LICENSE).
+agents should also read [`AGENTS.md`](AGENTS.md) for the architecture rules. Report vulnerabilities
+privately, see [`SECURITY.md`](SECURITY.md). Released under the [MIT License](LICENSE).
