@@ -55,6 +55,13 @@ compose.desktop {
             linux {
                 iconFile.set(project.file("icons/revenant.png"))
             }
+            macOS {
+                // jpackage on macOS rejects a major version of 0, so 0.x.y is packaged as 1.x.y.
+                val mac = installerVersion(appVersion).split('.')
+                val macVersion = (listOf(mac[0].toInt().coerceAtLeast(1).toString()) + mac.drop(1)).joinToString(".")
+                packageVersion = macVersion
+                dmgPackageVersion = macVersion
+            }
         }
     }
 }
