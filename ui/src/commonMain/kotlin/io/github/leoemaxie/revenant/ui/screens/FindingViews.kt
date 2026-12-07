@@ -28,6 +28,12 @@ import io.github.leoemaxie.revenant.core.model.ResolutionReason
 import io.github.leoemaxie.revenant.core.model.Signal
 import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.text.splitLines
+import io.github.leoemaxie.revenant.presentation.canUndo
+import io.github.leoemaxie.revenant.presentation.label
+import io.github.leoemaxie.revenant.presentation.lossSummary
+import io.github.leoemaxie.revenant.presentation.relativeTime
+import io.github.leoemaxie.revenant.presentation.resolutionLabel
+import io.github.leoemaxie.revenant.presentation.sortedForDisplay
 import io.github.leoemaxie.revenant.ui.components.ActionButton
 import io.github.leoemaxie.revenant.ui.components.Badge
 import io.github.leoemaxie.revenant.ui.components.ButtonKind
@@ -42,12 +48,6 @@ import io.github.leoemaxie.revenant.ui.components.Section
 import io.github.leoemaxie.revenant.ui.components.Tabs
 import io.github.leoemaxie.revenant.ui.components.Txt
 import io.github.leoemaxie.revenant.ui.components.WrapRow
-import io.github.leoemaxie.revenant.ui.presentation.canUndo
-import io.github.leoemaxie.revenant.ui.presentation.label
-import io.github.leoemaxie.revenant.ui.presentation.lossSummary
-import io.github.leoemaxie.revenant.ui.presentation.relativeTime
-import io.github.leoemaxie.revenant.ui.presentation.resolutionLabel
-import io.github.leoemaxie.revenant.ui.presentation.sortedForDisplay
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type

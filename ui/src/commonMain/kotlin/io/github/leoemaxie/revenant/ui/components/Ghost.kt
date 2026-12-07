@@ -45,6 +45,7 @@ fun Ghost(
 ) {
     val bob = if (Motion.enabled) floating() else 0f
     val body = if (haunted) Palette.Blood else Palette.Ectoplasm
+    val eyes = Palette.Background
 
     Canvas(modifier.size(size)) {
         val w = this.size.width
@@ -80,8 +81,8 @@ fun Ghost(
 
         val eyeY = top + (right - left) * EYE_HEIGHT_SHARE
         val eyeRadius = w * if (haunted) WIDE_EYE_SHARE else EYE_SHARE
-        drawCircle(Palette.Background, eyeRadius, Offset(w * LEFT_EYE_SHARE, eyeY))
-        drawCircle(Palette.Background, eyeRadius, Offset(w * (1 - LEFT_EYE_SHARE), eyeY))
+        drawCircle(eyes, eyeRadius, Offset(w * LEFT_EYE_SHARE, eyeY))
+        drawCircle(eyes, eyeRadius, Offset(w * (1 - LEFT_EYE_SHARE), eyeY))
     }
 }
 

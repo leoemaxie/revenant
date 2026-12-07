@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -51,10 +53,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -420,6 +426,18 @@ fun SettingRow(
     description: String? = null,
     control: @Composable () -> Unit,
 ) {
+    if (!Metrics.desktop) {
+        // A phone has no room for the control beside the text. A wide control, such as a segmented
+        // button, would squeeze the title into a column one letter wide. Stack them instead.
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                Txt(title, Type.Label)
+                description?.let { Txt(it, Type.Caption) }
+            }
+            control()
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -486,7 +504,7 @@ fun DiffBlock(
     modifier: Modifier = Modifier,
     maxLines: Int = 60,
     showMarks: Boolean = true,
-    highlightFor: (LineMark) -> Color = { defaultHighlight(it) },
+    highlightFor: @Composable (LineMark) -> Color = { defaultHighlight(it) },
     description: String = diffDescription(lines),
 ) {
     Column(
@@ -520,6 +538,8 @@ fun DiffBlock(
     }
 }
 
+@Composable
+@ReadOnlyComposable
 private fun defaultHighlight(mark: LineMark): Color =
     when (mark) {
         LineMark.LOST -> Palette.LostLine
@@ -527,6 +547,8 @@ private fun defaultHighlight(mark: LineMark): Color =
         LineMark.SAME -> Color.Transparent
     }
 
+@Composable
+@ReadOnlyComposable
 private fun markColor(mark: LineMark): Color =
     when (mark) {
         LineMark.LOST -> Palette.Blood
@@ -610,6 +632,16 @@ fun TextInput(
     onFocusLost: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
+    val state = rememberTextFieldState(value)
+    val latestValue by rememberUpdatedState(value)
+    val latestChange by rememberUpdatedState(onValueChange)
+    // The caller owns the text. Push its changes into the field and report the user's typing back.
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { typed -> if (typed != latestValue) latestChange(typed) }
+    }
     Box(
         modifier =
             modifier
@@ -625,20 +657,19 @@ fun TextInput(
     ) {
         if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, Type.Body.copy(color = Palette.Faded))
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
+            state = state,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = Type.Body,
             cursorBrush = SolidColor(Palette.Ectoplasm),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            onKeyboardAction = { onDone() },
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = label }
-                    .onFocusChanged { state ->
-                        if (focused && !state.isFocused) onFocusLost()
-                        focused = state.isFocused
+                    .onFocusChanged { focus ->
+                        if (focused && !focus.isFocused) onFocusLost()
+                        focused = focus.isFocused
                     }.onKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown && event.key == Key.Enter) {
                             onDone()
