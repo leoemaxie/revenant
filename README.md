@@ -17,6 +17,7 @@ lost text, merge it back in, or bring back only the blocks you want.
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Getting started](#getting-started)
+- [Try the key features](#try-the-key-features)
 - [Usage](#usage)
 - [Command line](#command-line)
 - [Project layout](#project-layout)
@@ -75,33 +76,187 @@ clock or the network. See [`docs/architecture.md`](docs/architecture.md) and the
 
 ## Getting started
 
-### Requirements
+Everything below was written to be followed from a fresh clone. Commands are given for Windows
+(PowerShell) and for macOS or Linux (bash). On Windows, run `.\gradlew.bat` where this page says
+`./gradlew`.
+
+### 1. Install the tools
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
-| JDK | 21 | All builds |
-| Android SDK | Platform 37 | Android app only |
-| Docker, curl, jq | Any recent | Integration tests only |
+| Git | Any recent | Cloning |
+| JDK | 21 (Temurin or similar) | Every build |
+| Android Studio or the Android command line tools | Current | Android app only |
+| Android SDK Platform | 37.2 | Android app only |
+| Docker, curl, jq | Any recent | Syncthing integration tests only |
 
-The Gradle wrapper is included and downloads Gradle 9.6.0 on first use. For the Android app, set
-`sdk.dir` in `local.properties` or set `ANDROID_HOME`.
+Check the JDK with `java -version`. It must print 21. If another version is the default, set
+`JAVA_HOME` to a JDK 21 before running Gradle:
 
-### Build and test
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21"   # Windows
+```
+
+```bash
+export JAVA_HOME=/path/to/jdk-21                              # macOS or Linux
+```
+
+The Gradle wrapper is committed. It downloads Gradle 9.6.0 and the dependencies on first use, so the
+first build needs internet access and takes several minutes.
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/leoemaxie/revenant.git
+cd revenant
+```
+
+### 3. Check that it builds
 
 ```bash
 ./gradlew ktlintCheck
 ./gradlew :core:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
 ```
 
-On Windows, use `gradlew.bat` in place of `./gradlew`.
+### 4. Run on each target
 
-### Run
+**Desktop (Windows, macOS, Linux).** Needs only the JDK.
 
 ```bash
-./gradlew :apps:desktop:run              # desktop app
-./gradlew :apps:android:installDebug     # Android device or emulator
-./gradlew :apps:cli:installDist          # command line tool in apps/cli/build/install/revenant
+./gradlew :apps:desktop:run
 ```
+
+A window titled Revenant opens. Windows is the platform the desktop look was tuned on. macOS and
+Linux build from the same code but have not been tried on real machines.
+
+To build an installer for the system you are on (MSI on Windows, DMG on macOS, DEB on Linux):
+
+```bash
+./gradlew :apps:desktop:packageDistributionForCurrentOS
+```
+
+The installer is written under `apps/desktop/build/compose/binaries/main/`. Installers are unsigned,
+so Windows SmartScreen or macOS Gatekeeper will warn before the first start.
+
+**Android.** Needs Android Studio (or the SDK command line tools) with Platform 37.2.
+
+1. Open the project folder in Android Studio and let Gradle sync. Android Studio writes `sdk.dir`
+   to `local.properties`. Without Android Studio, create `local.properties` with
+   `sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk` (adjust the path) or set `ANDROID_HOME`.
+2. Start an emulator (Android 8.0, API 26, or newer; Android 12 or newer shows the system colors),
+   or connect a phone with USB debugging on.
+3. Install and start the app:
+
+   ```bash
+   ./gradlew :apps:android:installDebug
+   ```
+
+   Or run the Android app configuration from Android Studio.
+4. To only build the APK, run `./gradlew :apps:android:assembleDebug`. It is written to
+   `apps/android/build/outputs/apk/debug/`. Copy it to a phone and open it, allowing installs from
+   your file manager when asked.
+
+**Command line tool (any system with JDK 21).**
+
+```bash
+./gradlew :apps:cli:installDist
+apps/cli/build/install/revenant/bin/revenant --version
+```
+
+On Windows the launcher is `apps\cli\build\install\revenant\bin\revenant.bat`. See
+[`apps/cli/README.md`](apps/cli/README.md) for every command.
+
+**Not supported.** iOS is not supported. The web Playground is switched off, see
+[Project status](#project-status).
+
+## Try the key features
+
+You do not need real notes. Make a throwaway folder and cause the losses yourself.
+
+### A. The built in demo (no folder needed)
+
+1. Start the desktop app. On first run the walkthrough plays a real overwrite on simulated devices:
+   press **Next**, then the play button for each step. If you skipped it, open **Playground** in
+   the sidebar instead.
+2. Play the steps in order, or press **Replay**, and read the evidence Revenant shows for each.
+
+### B. A real stale version coming back (desktop app)
+
+Create a folder with one note and keep it open in your file manager.
+
+```powershell
+mkdir $HOME\revenant-demo; cd $HOME\revenant-demo      # Windows
+"first draft" | Set-Content plan.md
+```
+
+```bash
+mkdir ~/revenant-demo && cd ~/revenant-demo            # macOS or Linux
+echo "first draft" > plan.md
+```
+
+1. In the app, choose the `revenant-demo` folder (**Choose your notes folder** in the walkthrough,
+   **Choose folder** on My notes, or Settings, **Choose another folder**). The scan runs every four seconds.
+2. Add lines and wait one scan so Revenant stores the new version.
+
+   ```powershell
+   "first draft`nsecond idea`nthird idea" | Set-Content plan.md      # Windows
+   ```
+
+   ```bash
+   printf 'first draft\nsecond idea\nthird idea\n' > plan.md          # macOS or Linux
+   ```
+3. Put the old text back, as a sync tool would when an older copy wins.
+
+   ```powershell
+   "first draft" | Set-Content plan.md      # Windows
+   ```
+
+   ```bash
+   echo "first draft" > plan.md             # macOS or Linux
+   ```
+4. Within a few seconds **My notes** shows **A stale version came back** with a badge count. Open
+   it to see the two lost lines marked in red, then press **Restore**. The file is written back and
+   the finding is marked Restored. **Merge both** and **Choose blocks** are the other fixes.
+5. Try the other kinds in the same folder:
+   - Empty a note (`"" | Set-Content plan.md`, or `: > plan.md`) for **The note was emptied**.
+   - Delete a note for **The note vanished**.
+   - Copy a note to `plan.sync-conflict-20260101-101500-ABCDEF1.md` with extra text for **A sync
+     conflict left a copy**, then use **Merge into original**.
+6. Other screens: **All notes** (timeline of every version), **Health** (how often and when), and
+   **Settings** (scan interval, notification level, file types, encryption). Press `F1` or `?` for
+   keyboard shortcuts. Resize the window to see the layout change between sidebar, rail and bottom
+   navigation.
+
+### C. The same thing from the command line
+
+```bash
+cd ~/revenant-demo                                   # or $HOME\revenant-demo
+REVENANT=/path/to/revenant/apps/cli/build/install/revenant/bin/revenant
+$REVENANT scan .                                     # records the first version
+printf 'first draft\nsecond idea\n' > plan.md; $REVENANT scan .
+echo "first draft" > plan.md; $REVENANT scan . --json   # reports the stale version, exit code 1
+$REVENANT findings .                                 # lists it with its id
+$REVENANT restore . <finding-id> --yes               # writes the lost text back
+```
+
+On Windows use `revenant.bat` and PowerShell syntax for the file writes. The CLI keeps its own
+history, separate from the desktop app.
+
+### D. On Android
+
+1. Open the app and choose a folder with **Choose folder**. In an emulator use a folder under
+   Documents; copy files in with Android Studio's Device Explorer or Device File Explorer.
+2. Allow notifications when asked.
+3. Change a note in that folder (edit it in a text editor app, or replace it from Device Explorer),
+   then put the old text back. The app scans when it is open and about every 15 minutes in the
+   background. To see a result at once, keep the app open: it scans every few seconds.
+4. Open the finding and restore it. If you turn on dynamic colors, Settings has **Use system
+   colors** to switch between the wallpaper colors and Revenant's own.
+
+### E. Real sync tools (optional)
+
+`bash integration/syncthing/run.sh` runs scenarios against real Syncthing devices in Docker. See
+[`docs/integration.md`](docs/integration.md).
 
 ## Usage
 
@@ -146,7 +301,7 @@ Dependencies point one way: `apps` to `ui` to `core`, and `apps` to `adapters` t
 | --- | --- |
 | Engine (`core`) | Tested on the JVM up to commit `7f524cb`. Roadmap features and their tests are written, not yet run. |
 | Session and controllers (`ui`) | Rewritten for the roadmap; tests written, not yet run. |
-| Compose screens | New screens and Compose UI tests written, not yet compiled. |
+| Compose screens | Rebuilt on Material 3. Compiles for desktop and Android. UI tests are being fixed, so some may still fail. |
 | File adapters, desktop app, CLI | Written with tests, not yet compiled. |
 | Android app | Background worker, notifications and encryption written, not yet built or run on a device. |
 | Integration tests | Syncthing harness written, not yet run. See [`docs/integration.md`](docs/integration.md). |
