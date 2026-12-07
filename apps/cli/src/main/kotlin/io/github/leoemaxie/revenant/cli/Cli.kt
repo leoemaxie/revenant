@@ -1,22 +1,23 @@
 package io.github.leoemaxie.revenant.cli
 
+import io.github.leoemaxie.revenant.cli.tui.MordantTerminal
+import io.github.leoemaxie.revenant.cli.tui.TuiApp
+import io.github.leoemaxie.revenant.cli.tui.TuiTerminal
 import io.github.leoemaxie.revenant.core.canary.CanaryFormat
 import io.github.leoemaxie.revenant.core.detect.DetectionPolicy
 import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.engine.RevenantEngine
-import io.github.leoemaxie.revenant.core.model.ContentHash
 import io.github.leoemaxie.revenant.core.model.Finding
 import io.github.leoemaxie.revenant.core.model.FindingKind
 import io.github.leoemaxie.revenant.core.model.FindingStatus
 import io.github.leoemaxie.revenant.core.model.VaultPath
-import io.github.leoemaxie.revenant.core.store.RevisionStore
-import io.github.leoemaxie.revenant.core.store.StoreCodec
-import io.github.leoemaxie.revenant.core.store.StoreFormatException
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
 import io.github.leoemaxie.revenant.files.DeviceIdFile
-import io.github.leoemaxie.revenant.files.FileStateStore
 import io.github.leoemaxie.revenant.files.FileTreeReader
 import io.github.leoemaxie.revenant.files.InstanceLock
+import io.github.leoemaxie.revenant.presentation.StorePersistence
+import io.github.leoemaxie.revenant.presentation.VaultSession
+import kotlinx.coroutines.runBlocking
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.PrintStream
@@ -86,16 +87,22 @@ internal class Arguments(
  * can run every command end to end on temporary folders.
  *
  * @param input the terminal to ask for confirmation, or null when there is none.
+ * @param color true to color the text output. `--json` is never colored.
+ * @param terminalFactory opens the full screen terminal for `revenant tui`, or returns null when
+ * there is no interactive terminal.
  */
-class Cli(
+internal class Cli(
     private val out: PrintStream,
     private val err: PrintStream,
     private val input: BufferedReader?,
     private val home: Path = Path(System.getProperty("user.home")),
     private val clock: () -> Long = System::currentTimeMillis,
     private val sleep: (Long) -> Unit = Thread::sleep,
+    private val color: Boolean = false,
+    private val terminalFactory: () -> TuiTerminal? = { MordantTerminal.openOrNull() },
 ) {
     private val policy = DetectionPolicy()
+    private val ansi = Ansi(color)
 
     /** Runs one command and returns its exit code. */
     fun run(args: List<String>): Int =
@@ -126,7 +133,40 @@ class Cli(
             "show" -> withVault(folder, args) { vault -> show(vault, requireArg(args, 1, "finding id")) }
             "restore" -> withVault(folder, args) { vault -> restore(vault, requireArg(args, 1, "finding id"), args) }
             "history" -> withVault(folder, args) { vault -> history(vault, requireArg(args, 1, "note path"), args) }
+            "tui" -> runTui(folder, args)
             else -> throw UsageException("Unknown command ${args.command}.")
+        }
+    }
+
+    /**
+     * Opens the full screen interface on the folder. It takes the same instance lock as the other
+     * commands and shares their history, so a scan from the tool and a scan in the interface see
+     * one store.
+     */
+    private fun runTui(
+        folder: String,
+        args: Arguments,
+    ): Int {
+        val root = Path(folder).toAbsolutePath().normalize()
+        if (!root.isDirectory()) throw UsageException("$folder is not a folder.")
+        val stateDir = args.options["--state"]?.let { Path(it) } ?: home.resolve(".revenant/cli")
+        val lock = InstanceLock.tryAcquire(stateDir.resolve("instance.lock"))
+        if (lock == null) {
+            err.println("Another Revenant command is using $stateDir. Try again when it ends.")
+            return ExitCode.IO
+        }
+        return lock.use {
+            val terminal =
+                terminalFactory()
+                    ?: throw UsageException("revenant tui needs an interactive terminal. Use scan in scripts.")
+            terminal.use {
+                runBlocking {
+                    val vault = FolderVault(root)
+                    val session = VaultSession.load(vault, CliServices(stateDir, vault, clock))
+                    TuiApp(session, terminal, Ansi(Ansi.wanted(true), emphasis = true), clock).run()
+                }
+            }
+            ExitCode.CLEAN
         }
     }
 
@@ -140,13 +180,12 @@ class Cli(
     private inner class Vault(
         val root: Path,
         val engine: RevenantEngine,
-        private val state: FileStateStore,
+        private val persistence: StorePersistence,
         val stateDir: Path,
     ) {
-        private val key = "store:${ContentHash.of(root.toString()).short}"
         val reader = FileTreeReader(root)
 
-        fun save() = state.save(key, StoreCodec.encode(engine.store))
+        fun save() = runBlocking { persistence.save(engine.store) }
 
         fun open(): List<Finding> = engine.store.findings().filter { it.status == FindingStatus.OPEN }
     }
@@ -165,21 +204,10 @@ class Cli(
             return ExitCode.IO
         }
         return lock.use {
-            val state = FileStateStore(stateDir)
-            val key = "store:${ContentHash.of(root.toString()).short}"
-            val store =
-                state.load(key)?.let { snapshot ->
-                    try {
-                        StoreCodec.decode(snapshot, policy.revisionsPerFile)
-                    } catch (error: StoreFormatException) {
-                        state.save("$key:unreadable-backup", snapshot)
-                        err.println(
-                            "Saved history was unreadable and has been reset. A copy was kept. ${error.message}",
-                        )
-                        null
-                    }
-                } ?: RevisionStore(policy.revisionsPerFile)
-            block(Vault(root, RevenantEngine(store, policy), state, stateDir))
+            val persistence = StorePersistence(DirectoryStorage(stateDir), FolderVault.vaultId(root))
+            val loaded = runBlocking { persistence.load(policy.revisionsPerFile) }
+            loaded.messages.forEach { err.println(it) }
+            block(Vault(root, RevenantEngine(loaded.store, policy), persistence, stateDir))
         }
     }
 
@@ -393,10 +421,13 @@ class Cli(
         return ExitCode.CLEAN
     }
 
-    private fun line(finding: Finding): String =
-        "${finding.severity.name.lowercase().padEnd(
-            SEVERITY_WIDTH,
-        )} ${finding.kind.title}: ${finding.path}  [${finding.id}]"
+    private fun line(finding: Finding): String {
+        val severity =
+            finding.severity.name
+                .lowercase()
+                .padEnd(SEVERITY_WIDTH)
+        return "${ansi.severity(finding.severity, severity)} ${finding.kind.title}: ${finding.path}  [${finding.id}]"
+    }
 
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L
@@ -414,6 +445,7 @@ class Cli(
               revenant show <folder> <finding-id> [--state <dir>]
               revenant restore <folder> <finding-id> [--merge] [--state <dir>] [--yes]
               revenant history <folder> <path> [--state <dir>] [--json]
+              revenant tui <folder> [--state <dir>]
               revenant --version
 
             Exit codes: 0 no open findings, 1 open findings exist, 2 usage error, 3 I/O error.

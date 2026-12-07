@@ -20,6 +20,7 @@ revenant findings <folder> [--state <dir>] [--all] [--json]
 revenant show <folder> <finding-id> [--state <dir>]
 revenant restore <folder> <finding-id> [--merge] [--state <dir>] [--yes]
 revenant history <folder> <path> [--state <dir>] [--json]
+revenant tui <folder> [--state <dir>]
 revenant --version
 ```
 
@@ -32,7 +33,25 @@ revenant --version
   copy can only be merged here; it then deletes the copy. Without `--yes` it describes the change
   and asks on the terminal; with no terminal it refuses.
 - `history` lists every stored version of one note.
+- `tui` opens a full screen interface on a real terminal. See below.
 
+## Terminal interface
+
+`revenant tui <folder>` shows the findings as a list you move through with the arrow keys. Open one
+to see the evidence and the lines a restore would change, then restore, merge, bring back only some
+blocks, keep the original or the conflict copy, or dismiss it. Every fix asks for `y` first, and
+writes go through the same code as the desktop app. It rescans the folder every 30 seconds while the
+list is showing, and `r` scans at once. Press `?` for the keys and `q` to quit.
+
+It needs an interactive terminal and refuses to start in a pipe or a script, with exit code 2. It
+shares its history with the other commands in the same state folder, so a `scan` in cron and the
+interface see one store. Only one of them can run on a state folder at a time.
+
+Text output is colored when a terminal is attached. Set `NO_COLOR` to turn color off. The full
+screen interface then keeps bold and reverse video, which are not colors. `--json` is never colored.
+
+Notes are shown with control characters replaced by spaces, so a note cannot move the cursor or
+change colors. Wide characters, such as Chinese text, may misalign columns.
 History lives in `~/.revenant/cli/` unless `--state` names another folder. Never point it at the
 desktop app's folder, `~/.revenant`: two writers would corrupt the history. Each state folder is
 locked while a command runs, so a second command on the same folder fails at once with exit code 3.

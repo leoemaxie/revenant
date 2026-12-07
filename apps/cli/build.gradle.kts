@@ -1,5 +1,5 @@
 // Revenant without a window: for scripts, cron jobs, git hooks and the integration tests.
-// Depends on `core` and the shared file adapters only, never on Compose.
+// Depends on `presentation` (Compose free view logic), `core` and the shared file adapters, never on Compose.
 plugins {
     alias(libs.plugins.kotlin.jvm)
     application
@@ -19,5 +19,7 @@ application {
 
 dependencies {
     implementation(projects.adapters.jvmFiles)
+    implementation(projects.presentation)
+    implementation(libs.mordant)
     testImplementation(libs.kotlin.test)
 }
