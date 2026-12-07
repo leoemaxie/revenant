@@ -39,6 +39,10 @@ system; the platform comes in through `PlatformServices`, `VaultAccess` and `Sna
 - `SealedSnapshotStorage` frames encryption that the platform supplies.
 - Screens: My notes, All notes with the timeline, Health, Playground, Settings, and the first run
   walkthrough.
+- Look and layout: Material 3 components in `components/Components.kt`, colors from `Brand` or the
+  system's own scheme through `Palette`, and a shell in `App.kt` that picks a bottom bar, a rail or
+  a sidebar from the window width. `Metrics` holds the desktop and phone density. See
+  `docs/adr/0005-material-3-with-platform-adaptation.md`.
 
 ## adapters
 

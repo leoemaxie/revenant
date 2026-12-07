@@ -14,7 +14,7 @@ Kotlin Multiplatform project with Compose Multiplatform UI and a command line to
 | Path | Role | Platform APIs allowed |
 | --- | --- | --- |
 | `core/` | Detection engine, diff, merge, hunks, SHA-256, store codec, canary ledger, stats, simulator | No. Common Kotlin only, no dependencies |
-| `ui/` | Compose screens, `VaultSession`, controllers, `PlatformServices` interface | Compose and coroutines only |
+| `ui/` | Compose screens, `VaultSession`, controllers, `PlatformServices` interface | Compose, Material 3 and coroutines only |
 | `adapters/jvm-files/` | Plain JVM file reading, atomic writes, state files, instance lock | JVM only, depends on `core` only |
 | `apps/desktop/` | JVM entry point, tray, start at login, history encryption | Yes |
 | `apps/android/` | Activity, background worker, Storage Access Framework vault, Keystore | Yes |
@@ -65,7 +65,10 @@ The wrapper is committed and uses Gradle 9.6.0. Builds need JDK 21.
 9. Prose in docs and UI copy is plain and short. No em dashes.
 10. Cryptography lives in platform code only and uses AES-256-GCM. Never wrap keys with RSA or
     elliptic curve keys. See `docs/adr/0004-encryption-at-rest.md`.
-11. One process writes one store. The desktop app and the CLI take an `InstanceLock`; Android shares
+11. UI uses Material 3 components and reads colors from `Palette`, never a hard coded color. Layout
+    follows the window width, and desktop density comes from `Metrics`. See
+    `docs/adr/0005-material-3-with-platform-adaptation.md`.
+12. One process writes one store. The desktop app and the CLI take an `InstanceLock`; Android shares
     one `VaultSession` per vault through `Sessions`.
 
 ## Definition of done
@@ -82,3 +85,7 @@ Everything in `docs/roadmap.md` after that point was written without running Gra
 the tests, the Compose UI tests, the CLI, the Android worker, the release workflow and the Syncthing
 harness. None of it has been compiled or run yet. Treat build and test failures there as expected
 first run issues, and record what you ran in the pull request.
+
+The Material 3 interface rework (ADR 0005) is in the same state: Compose Multiplatform moved to 1.13.0
+and Material 3, icons and back handler dependencies were added, but nothing was built after the
+change.
