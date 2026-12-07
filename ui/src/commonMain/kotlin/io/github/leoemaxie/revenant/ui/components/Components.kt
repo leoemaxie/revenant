@@ -1,17 +1,10 @@
-@file:OptIn(ExperimentalComposeUiApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.leoemaxie.revenant.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +12,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,40 +22,59 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,12 +83,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.leoemaxie.revenant.ui.theme.Metrics
 import io.github.leoemaxie.revenant.ui.theme.Palette
 import io.github.leoemaxie.revenant.ui.theme.Spacing
 import io.github.leoemaxie.revenant.ui.theme.Type
 
-private val Rounded = RoundedCornerShape(8.dp)
-private val RoundedSmall = RoundedCornerShape(6.dp)
+/** A [Type] style with no color of its own, for text inside a Material component that sets it. */
+private fun TextStyle.inherit(): TextStyle = copy(color = Color.Unspecified)
 
 /** Plain text in one of the [Type] styles. */
 @Composable
@@ -84,10 +99,10 @@ fun Txt(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
 ) {
-    BasicText(text = text, modifier = modifier, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    Text(text = text, modifier = modifier, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
-/** A one pixel rule that separates regions, as desktop apps do instead of boxing them. */
+/** A one pixel rule that separates regions. */
 @Composable
 fun Divider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(Palette.Outline))
@@ -99,74 +114,28 @@ fun VerticalDivider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxHeight().width(1.dp).background(Palette.Outline))
 }
 
-/** Hover, focus and press state for one clickable element, as desktop users expect. */
-private class Interaction(
-    val source: MutableInteractionSource,
-    val hovered: Boolean,
-    val focused: Boolean,
-    val pressed: Boolean,
-) {
-    /** [base] with a light wash on top while the pointer is over it or it is pressed. */
-    fun wash(base: Color): Color =
-        when {
-            pressed -> Palette.Mist.copy(alpha = PRESS_WASH).compositeOver(base)
-            hovered -> Palette.Mist.copy(alpha = HOVER_WASH).compositeOver(base)
-            else -> base
-        }
-
-    fun ringWidth() = if (focused) 2.dp else 0.dp
-
-    fun ringColor() = if (focused) Palette.Ectoplasm else Color.Transparent
-}
-
-/** The focus ring only shows for keyboard focus, so a mouse click never leaves one behind. */
-@Composable
-private fun rememberInteraction(): Interaction {
-    val source = remember { MutableInteractionSource() }
-    val hovered by source.collectIsHoveredAsState()
-    val focused by source.collectIsFocusedAsState()
-    val pressed by source.collectIsPressedAsState()
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    return Interaction(source, hovered, focused && keyboard, pressed)
-}
-
-private fun Modifier.pressable(
-    interaction: Interaction,
-    enabled: Boolean,
-    role: Role,
-    onClick: () -> Unit,
-): Modifier =
-    this
-        .hoverable(interaction.source, enabled)
-        .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
-        .clickable(
-            interactionSource = interaction.source,
-            indication = null,
-            enabled = enabled,
-            role = role,
-            onClick = onClick,
-        )
-
-/** A bordered container for content that needs to stand apart, such as a code sample. */
+/** A card: a lighter surface with a hairline border, as Windows 11 and Material both draw them. */
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
     accent: Color = Palette.Outline,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier =
-            modifier
-                .clip(Rounded)
-                .background(Palette.Surface)
-                .border(1.dp, accent, Rounded)
-                .padding(Spacing.L),
-        verticalArrangement = Arrangement.spacedBy(Spacing.S),
-        content = content,
-    )
+    Card(
+        modifier = modifier,
+        shape = Metrics.CardShape,
+        colors = CardDefaults.cardColors(containerColor = Palette.Surface, contentColor = Palette.Mist),
+        border = BorderStroke(1.dp, accent),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.L),
+            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+            content = content,
+        )
+    }
 }
 
-/** A heading with content under it, laid out flat with no box around it. */
+/** A heading with its content in a card under it. */
 @Composable
 fun Section(
     title: String,
@@ -174,15 +143,19 @@ fun Section(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Txt(title, Type.Heading)
-        content()
+        Txt(title, Type.Heading, Modifier.padding(start = Spacing.Xs))
+        Panel(Modifier.fillMaxWidth(), content = content)
     }
 }
 
 /** Visual weight of an [ActionButton]. */
 enum class ButtonKind { PRIMARY, SECONDARY, QUIET }
 
-/** A compact button built from foundation primitives so it matches the theme on every platform. */
+/**
+ * A button. [ButtonKind.PRIMARY] is the filled accent button, [ButtonKind.SECONDARY] the standard
+ * one and [ButtonKind.QUIET] the low emphasis one. On desktop buttons are 32 points high with 4
+ * point corners; on phones they follow Material's size and shape.
+ */
 @Composable
 fun ActionButton(
     label: String,
@@ -191,37 +164,63 @@ fun ActionButton(
     kind: ButtonKind = ButtonKind.SECONDARY,
     enabled: Boolean = true,
 ) {
-    val (background, text, border) =
-        when (kind) {
-            ButtonKind.PRIMARY -> Triple(Palette.Ectoplasm, Palette.Background, Palette.Ectoplasm)
-            ButtonKind.SECONDARY -> Triple(Palette.SurfaceRaised, Palette.Mist, Palette.Outline)
-            ButtonKind.QUIET -> Triple(Color.Transparent, Palette.Mist, Palette.Outline)
+    val sized = if (Metrics.desktop) modifier.height(Metrics.ControlHeight) else modifier
+    val padding = PaddingValues(horizontal = Metrics.pick(Spacing.L, Spacing.Xl))
+    val shape = Metrics.ControlShape
+    val outline = BorderStroke(1.dp, Palette.Outline)
+    val text: @Composable RowScope.() -> Unit = { Text(label, style = Type.Label.inherit(), maxLines = 1) }
+    when (kind) {
+        ButtonKind.PRIMARY -> {
+            Button(
+                onClick = onClick,
+                modifier = sized,
+                enabled = enabled,
+                shape = shape,
+                contentPadding = padding,
+                content = text,
+            )
         }
-    val alpha = if (enabled) 1f else DISABLED_ALPHA
-    val interaction = rememberInteraction()
-    val fill = if (enabled) interaction.wash(background) else background
-    val ring = if (interaction.focused && enabled) Palette.Ectoplasm else border
-    Box(
-        modifier =
-            modifier
-                .heightIn(min = BUTTON_HEIGHT)
-                .clip(Rounded)
-                .background(fill.copy(alpha = fill.alpha * alpha))
-                .border(
-                    if (interaction.focused &&
-                        enabled
-                    ) {
-                        2.dp
-                    } else {
-                        1.dp
-                    },
-                    ring.copy(alpha = ring.alpha * alpha),
-                    Rounded,
-                ).pressable(interaction, enabled, Role.Button, onClick)
-                .padding(horizontal = Spacing.L, vertical = Spacing.S),
-        contentAlignment = Alignment.Center,
-    ) {
-        Txt(label, Type.Label.copy(color = text.copy(alpha = alpha)), maxLines = 1)
+
+        ButtonKind.SECONDARY -> {
+            FilledTonalButton(
+                onClick = onClick,
+                modifier = sized,
+                enabled = enabled,
+                shape = shape,
+                colors =
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Palette.SurfaceRaised,
+                        contentColor = Palette.Mist,
+                    ),
+                border = if (Metrics.desktop) outline else null,
+                contentPadding = padding,
+                content = text,
+            )
+        }
+
+        ButtonKind.QUIET -> {
+            if (Metrics.desktop) {
+                OutlinedButton(
+                    onClick = onClick,
+                    modifier = sized,
+                    enabled = enabled,
+                    shape = shape,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.Mist),
+                    border = outline,
+                    contentPadding = padding,
+                    content = text,
+                )
+            } else {
+                TextButton(
+                    onClick = onClick,
+                    modifier = sized,
+                    enabled = enabled,
+                    shape = shape,
+                    contentPadding = padding,
+                    content = text,
+                )
+            }
+        }
     }
 }
 
@@ -244,9 +243,9 @@ fun Badge(
 }
 
 /**
- * One destination in the sidebar or the bottom bar. The selected item is tinted. A [count] above
- * zero shows as a red dot with a number. [centered] stacks nothing and centres the label for the
- * bottom bar.
+ * One destination in the sidebar, or a choice in a list such as the playground stories. The
+ * selected item is tinted, and on desktop it also shows the accent bar of Windows 11 navigation.
+ * A [count] above zero shows as a red badge.
  */
 @Composable
 fun NavItem(
@@ -255,45 +254,62 @@ fun NavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     count: Int = 0,
-    centered: Boolean = false,
+    icon: ImageVector? = null,
 ) {
-    val interaction = rememberInteraction()
-    val base = if (selected) Palette.Ectoplasm.copy(alpha = TAB_FILL_ALPHA) else Color.Transparent
-    Row(
+    val container = if (selected) Palette.Scheme.secondaryContainer else Color.Transparent
+    val content = if (selected) Palette.Scheme.onSecondaryContainer else Palette.Mist
+    Surface(
+        onClick = onClick,
         modifier =
             modifier
-                .heightIn(min = NAV_HEIGHT)
-                .clip(RoundedSmall)
-                .background(interaction.wash(base))
-                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
-                .pressable(interaction, true, Role.Tab, onClick)
-                .padding(horizontal = Spacing.M, vertical = Spacing.S),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (centered) Arrangement.Center else Arrangement.spacedBy(Spacing.S),
+                .heightIn(min = Metrics.NavHeight)
+                .semantics {
+                    role = Role.Tab
+                    this.selected = selected
+                },
+        shape = Metrics.NavShape,
+        color = container,
+        contentColor = content,
     ) {
-        val style = Type.Label.copy(color = if (selected) Palette.Ectoplasm else Palette.Mist)
-        if (centered) {
-            Txt(label, style, maxLines = 1)
-        } else {
-            Txt(label, style, Modifier.weight(1f), maxLines = 1)
-        }
-        if (count > 0) {
-            Box(
-                Modifier
-                    .padding(start = Spacing.S)
-                    .clip(CircleShape)
-                    .background(Palette.Blood)
-                    .padding(horizontal = Spacing.S, vertical = 1.dp),
-            ) {
-                Txt(count.toString(), Type.Caption.copy(color = Color.White, lineHeight = 16.sp))
-            }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Metrics.NavHeight)
+                .drawSelectionBar(selected && Metrics.desktop, Palette.Ectoplasm)
+                .padding(horizontal = Spacing.M, vertical = Spacing.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(ICON_SIZE))
+            Txt(label, Type.Label.copy(color = content), Modifier.weight(1f), maxLines = 1)
+            if (count > 0) Badge(count.toString(), Palette.Blood)
         }
     }
 }
 
+/** The short accent bar on the left of the selected sidebar item, as in Windows 11 navigation. */
+private fun Modifier.drawSelectionBar(
+    show: Boolean,
+    color: Color,
+): Modifier =
+    if (!show) {
+        this
+    } else {
+        drawWithContent {
+            drawContent()
+            val barHeight = size.height * SELECTION_BAR_SHARE
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(0f, (size.height - barHeight) / 2),
+                size = Size(SELECTION_BAR_WIDTH.toPx(), barHeight),
+                cornerRadius = CornerRadius(SELECTION_BAR_WIDTH.toPx() / 2),
+            )
+        }
+    }
+
 /**
- * A flat list entry with a coloured edge. It has no border; the selection is a tint and the
- * edge carries the [accent], so a long list reads as a list and not a stack of cards.
+ * A list entry: a card with a coloured edge. The selected entry is tinted. Hover, press and focus
+ * states come from the Material surface.
  */
 @Composable
 fun ListRow(
@@ -303,30 +319,28 @@ fun ListRow(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val interaction = rememberInteraction()
-    val base = if (selected) Palette.Ectoplasm.copy(alpha = TAB_FILL_ALPHA) else Color.Transparent
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .clip(RoundedSmall)
-                .background(interaction.wash(base))
-                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
-                .pressable(interaction, true, Role.Button, onClick),
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
+        shape = Metrics.FieldShape,
+        color = if (selected) Palette.Scheme.secondaryContainer else Palette.Surface,
+        contentColor = Palette.Mist,
+        border = BorderStroke(1.dp, if (selected) Palette.Ectoplasm else Palette.Outline),
     ) {
-        Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
-        Column(
-            modifier = Modifier.weight(1f).padding(horizontal = Spacing.M, vertical = Spacing.M),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-            content = content,
-        )
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(EDGE_WIDTH).fillMaxHeight().background(accent))
+            Column(
+                modifier = Modifier.weight(1f).padding(horizontal = Spacing.M, vertical = Spacing.M),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                content = content,
+            )
+        }
     }
 }
 
 /**
- * A segmented control: one rounded track with the selected item lifted out of it. The track
- * scrolls sideways when the items do not fit, so long labels never wrap or clip.
+ * A segmented control for a choice between a few short items, such as two views of the same data.
+ * For a setting with several or long choices use [Choice].
  */
 @Composable
 fun <T> Tabs(
@@ -336,36 +350,86 @@ fun <T> Tabs(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .clip(Rounded)
-                .background(Palette.SurfaceRaised)
-                .horizontalScroll(rememberScrollState())
-                .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        items.forEach { item ->
-            val active = item == selected
-            val interaction = rememberInteraction()
-            val base = if (active) Palette.Surface else Color.Transparent
-            Box(
-                modifier =
-                    Modifier
-                        .clip(RoundedSmall)
-                        .background(interaction.wash(base))
-                        .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
-                        .pressable(interaction, true, Role.Tab) { onSelect(item) }
-                        .padding(horizontal = Spacing.L, vertical = Spacing.S),
-                contentAlignment = Alignment.Center,
-            ) {
-                Txt(
-                    label(item),
-                    Type.Label.copy(color = if (active) Palette.Mist else Palette.Faded),
-                    maxLines = 1,
+    SingleChoiceSegmentedButtonRow(if (Metrics.desktop) modifier else modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
+            SegmentedButton(
+                selected = item == selected,
+                onClick = { onSelect(item) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = items.size),
+                label = { Text(label(item), style = Type.Label.inherit(), maxLines = 1) },
+            )
+        }
+    }
+}
+
+/**
+ * A setting with one value out of several. Desktop shows a drop down, as Windows settings do. On a
+ * phone, up to three choices show as a segmented control and more become a drop down.
+ */
+@Composable
+fun <T> Choice(
+    items: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!Metrics.desktop && items.size <= SEGMENT_LIMIT) {
+        Tabs(items, selected, label, onSelect, modifier)
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { open = true },
+            modifier = if (Metrics.desktop) Modifier.height(Metrics.ControlHeight) else Modifier,
+            shape = Metrics.ControlShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.Mist),
+            border = BorderStroke(1.dp, Palette.Outline),
+            contentPadding = PaddingValues(start = Spacing.M, end = Spacing.S),
+        ) {
+            Text(label(selected), style = Type.Label.inherit(), maxLines = 1)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            items.forEach { item ->
+                val mark: (@Composable () -> Unit)? =
+                    if (item == selected) {
+                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                    } else {
+                        null
+                    }
+                DropdownMenuItem(
+                    text = { Text(label(item), style = Type.Body.inherit()) },
+                    onClick = {
+                        open = false
+                        onSelect(item)
+                    },
+                    leadingIcon = mark,
                 )
             }
         }
+    }
+}
+
+/** A title with an optional explanation on the left and its control on the right. */
+@Composable
+fun SettingRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    control: @Composable () -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Txt(title, Type.Label)
+            description?.let { Txt(it, Type.Caption) }
+        }
+        control()
     }
 }
 
@@ -413,7 +477,8 @@ fun LineBlock(
 }
 
 /**
- * Shows a comparison, one line per row, with a symbol column for lost and added lines.
+ * Shows a comparison, one line per row, with a symbol column for lost and added lines. It sits
+ * inside a card, so it is drawn as an inset with the window color and no border of its own.
  */
 @Composable
 fun DiffBlock(
@@ -428,9 +493,8 @@ fun DiffBlock(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(Rounded)
-                .background(Palette.Surface)
-                .border(1.dp, Palette.Outline, Rounded)
+                .clip(Metrics.FieldShape)
+                .background(Palette.Background)
                 .padding(Spacing.M)
                 .semantics { contentDescription = description },
     ) {
@@ -476,7 +540,7 @@ private fun diffDescription(lines: List<DiffLine>): String {
     return "$lost lost lines and $added added lines"
 }
 
-/** A square check box with its label. The whole row toggles it. */
+/** A check box with its label. The whole row toggles it. */
 @Composable
 fun CheckRow(
     label: String,
@@ -485,39 +549,16 @@ fun CheckRow(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val interaction = rememberInteraction()
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedSmall)
-                .background(interaction.wash(Color.Transparent))
-                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
-                .toggleable(
-                    value = checked,
-                    interactionSource = interaction.source,
-                    indication = null,
-                    role = Role.Checkbox,
-                    onValueChange = onToggle,
-                ).padding(Spacing.S),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+                .clip(Metrics.FieldShape)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onToggle)
+                .padding(Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        Box(
-            Modifier
-                .padding(top = 2.dp)
-                .size(CHECK_SIZE)
-                .clip(RoundedCornerShape(4.dp))
-                .background(if (checked) Palette.Ectoplasm else Color.Transparent)
-                .border(2.dp, if (checked) Palette.Ectoplasm else Palette.Faded, RoundedCornerShape(4.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checked) {
-                Txt(
-                    "✓",
-                    Type.Caption.copy(color = Palette.Background, fontWeight = FontWeight.Bold, lineHeight = 14.sp),
-                )
-            }
-        }
+        Checkbox(checked = checked, onCheckedChange = null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
             Txt(label, Type.Label)
             content()
@@ -525,7 +566,7 @@ fun CheckRow(
     }
 }
 
-/** A setting that is on or off, with a one line explanation. */
+/** A setting that is on or off, with a one line explanation and the switch at the trailing edge. */
 @Composable
 fun ToggleRow(
     label: String,
@@ -535,42 +576,22 @@ fun ToggleRow(
     description: String? = null,
     enabled: Boolean = true,
 ) {
-    val interaction = rememberInteraction()
     val alpha = if (enabled) 1f else DISABLED_ALPHA
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedSmall)
-                .background(interaction.wash(Color.Transparent))
-                .border(interaction.ringWidth(), interaction.ringColor(), RoundedSmall)
-                .toggleable(
-                    value = checked,
-                    interactionSource = interaction.source,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Switch,
-                    onValueChange = onChange,
-                ).padding(Spacing.S),
+                .clip(Metrics.FieldShape)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+                .padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
             Txt(label, Type.Label.copy(color = Palette.Mist.copy(alpha = alpha)))
             description?.let { Txt(it, Type.Caption) }
         }
-        val track = if (checked) Palette.Ectoplasm else Palette.Outline
-        Box(
-            Modifier
-                .size(width = SWITCH_WIDTH, height = SWITCH_HEIGHT)
-                .clip(CircleShape)
-                .background(track.copy(alpha = track.alpha * alpha))
-                .padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
-            Box(Modifier.size(SWITCH_HEIGHT - 6.dp).clip(CircleShape).background(Palette.Background))
-        }
-        Txt(if (checked) "On" else "Off", Type.Caption)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -592,11 +613,14 @@ fun TextInput(
     Box(
         modifier =
             modifier
-                .heightIn(min = BUTTON_HEIGHT)
-                .clip(Rounded)
-                .background(Palette.Surface)
-                .border(if (focused) 2.dp else 1.dp, if (focused) Palette.Ectoplasm else Palette.Outline, Rounded)
-                .padding(horizontal = Spacing.M, vertical = Spacing.S),
+                .heightIn(min = Metrics.ControlHeight)
+                .clip(Metrics.FieldShape)
+                .background(Palette.Background)
+                .border(
+                    if (focused) 2.dp else 1.dp,
+                    if (focused) Palette.Ectoplasm else Palette.Outline,
+                    Metrics.FieldShape,
+                ).padding(horizontal = Spacing.M, vertical = Spacing.S),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty() && placeholder.isNotEmpty()) Txt(placeholder, Type.Body.copy(color = Palette.Faded))
@@ -627,37 +651,28 @@ fun TextInput(
     }
 }
 
-/** A small removable value, such as a file extension. */
+/** A small value, such as a file extension. With [onRemove] set, pressing it removes the value. */
 @Composable
 fun Chip(
     label: String,
     onRemove: (() -> Unit)?,
 ) {
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(Palette.SurfaceRaised)
-            .border(1.dp, Palette.Outline, CircleShape)
-            .padding(start = Spacing.M, end = if (onRemove == null) Spacing.M else Spacing.Xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Txt(label, Type.Label, Modifier.padding(vertical = Spacing.Xs))
-        if (onRemove != null) {
-            val interaction = rememberInteraction()
-            Box(
-                Modifier
-                    .padding(start = Spacing.Xs)
-                    .size(CHIP_REMOVE_SIZE)
-                    .clip(CircleShape)
-                    .background(interaction.wash(Color.Transparent))
-                    .border(interaction.ringWidth(), interaction.ringColor(), CircleShape)
-                    .pressable(interaction, true, Role.Button, onRemove)
-                    .semantics { contentDescription = "Remove $label" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Txt("×", Type.Label.copy(color = Palette.Faded))
-            }
+    val shape = RoundedCornerShape(CHIP_RADIUS)
+    if (onRemove == null) {
+        Surface(shape = shape, color = Palette.SurfaceRaised) {
+            Txt(label, Type.Label, Modifier.padding(horizontal = Spacing.M, vertical = Spacing.Xs))
         }
+    } else {
+        InputChip(
+            selected = false,
+            onClick = onRemove,
+            label = { Text(label, style = Type.Label.inherit(), maxLines = 1) },
+            modifier = Modifier.semantics { contentDescription = "Remove $label" },
+            trailingIcon = {
+                Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(CHIP_ICON))
+            },
+            shape = shape,
+        )
     }
 }
 
@@ -677,9 +692,26 @@ fun WrapRow(
     }
 }
 
+/** A label on the left and its value on the right, for lists of counts. */
+@Composable
+fun ValueRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(vertical = Spacing.Xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
+    ) {
+        Txt(label, Type.Body, Modifier.weight(1f))
+        Txt(value, Type.Label)
+    }
+}
+
 /**
- * A plain bar chart drawn with [Canvas], one bar per value with its label underneath. The chart
- * has a content description that reads every value, so it is not only visual.
+ * A bar chart built from layouts, one bar per value with its count above and its label underneath.
+ * The chart has a content description that reads every value, so it is not only visual.
  */
 @Composable
 fun BarChart(
@@ -689,46 +721,52 @@ fun BarChart(
     description: String,
 ) {
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
-    val bar = Palette.Ectoplasm
-    val empty = Palette.Outline
-    Column(
-        modifier.semantics {
-            contentDescription = description
-        },
-        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+    Row(
+        modifier.fillMaxWidth().semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        verticalAlignment = Alignment.Bottom,
     ) {
-        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
-            if (values.isEmpty()) return@Canvas
-            val slot = size.width / values.size
-            val width = slot * BAR_SHARE
-            values.forEachIndexed { index, value ->
-                val height = if (value == 0) 2f else size.height * value / max
-                drawRect(
-                    color = if (value == 0) empty else bar,
-                    topLeft = Offset(index * slot + (slot - width) / 2, size.height - height),
-                    size = Size(width, height),
+        values.forEachIndexed { index, value ->
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            ) {
+                Box(Modifier.fillMaxWidth().height(CHART_HEIGHT), contentAlignment = Alignment.BottomCenter) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (value > 0) Txt(value.toString(), Type.Caption)
+                        Box(
+                            Modifier
+                                .fillMaxWidth(BAR_SHARE)
+                                .height(if (value == 0) EMPTY_BAR else BAR_AREA * (value.toFloat() / max))
+                                .clip(RoundedCornerShape(topStart = BAR_RADIUS, topEnd = BAR_RADIUS))
+                                .background(if (value == 0) Palette.Outline else Palette.Ectoplasm),
+                        )
+                    }
+                }
+                Txt(
+                    labels.getOrElse(index) { "" },
+                    Type.Caption.copy(textAlign = TextAlign.Center),
+                    Modifier.fillMaxWidth(),
+                    maxLines = 1,
                 )
-            }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            labels.forEach { label ->
-                Txt(label, Type.Caption.copy(textAlign = TextAlign.Center), Modifier.weight(1f), maxLines = 1)
             }
         }
     }
 }
 
-private val BUTTON_HEIGHT = 36.dp
-private val NAV_HEIGHT = 40.dp
+private val SELECTION_BAR_WIDTH = 3.dp
+private const val SELECTION_BAR_SHARE = 0.55f
+private val EDGE_WIDTH = 3.dp
+private val ICON_SIZE = 20.dp
 private val MARK_COLUMN = 20.dp
-private val CHECK_SIZE = 18.dp
-private val SWITCH_WIDTH = 40.dp
-private val SWITCH_HEIGHT = 22.dp
-private val CHIP_REMOVE_SIZE = 24.dp
-private val CHART_HEIGHT = 96.dp
-private const val BAR_SHARE = 0.6f
+private val CHIP_RADIUS = 8.dp
+private val CHIP_ICON = 16.dp
+private val CHART_HEIGHT = 112.dp
+private val BAR_AREA = 88.dp
+private val EMPTY_BAR = 2.dp
+private val BAR_RADIUS = 4.dp
+private const val BAR_SHARE = 0.55f
+private const val SEGMENT_LIMIT = 3
 private const val DISABLED_ALPHA = 0.4f
 private const val BADGE_FILL_ALPHA = 0.15f
-private const val TAB_FILL_ALPHA = 0.16f
-private const val HOVER_WASH = 0.07f
-private const val PRESS_WASH = 0.13f

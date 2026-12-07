@@ -1,5 +1,6 @@
 package io.github.leoemaxie.revenant.ui.platform
 
+import androidx.compose.material3.ColorScheme
 import io.github.leoemaxie.revenant.core.detect.DetectionPolicy
 import io.github.leoemaxie.revenant.core.model.ObservedFile
 import io.github.leoemaxie.revenant.core.model.UnchangedFile
@@ -150,6 +151,18 @@ interface PlatformServices {
 
     /** False on platforms that cannot open a local folder, such as the web build. */
     val supportsVaults: Boolean
+
+    /**
+     * True on a desktop with a mouse and keyboard. The UI then uses a denser layout, smaller text,
+     * and the arrow cursor on buttons, as native desktop apps do.
+     */
+    val desktopStyle: Boolean get() = false
+
+    /**
+     * The system's own colors for the dark or light appearance, such as Material You on Android 12
+     * and later, or null when the platform has none. The user can switch it off in Settings.
+     */
+    fun systemColorScheme(dark: Boolean): ColorScheme? = null
 
     val storage: SnapshotStorage
 
