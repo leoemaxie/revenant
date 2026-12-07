@@ -218,8 +218,8 @@ class VaultSession private constructor(
         mutex.withLock {
             val before = mutableSettings.value
             val updated = transform(before)
-            mutableSettings.value = updated
             services.storage.save(settingsKey(access.id), AppSettingsCodec.encode(updated))
+            mutableSettings.value = updated
             if (updated.canaryDirectory != before.canaryDirectory) rebuildEngine()
             if (updated.keepWatchingWhenClosed != before.keepWatchingWhenClosed) {
                 services.backgroundWatchChanged(access, updated.keepWatchingWhenClosed)
@@ -308,8 +308,9 @@ class VaultSession private constructor(
     private fun effectivePolicy(): DetectionPolicy = effectivePolicy(mutablePolicy.value, mutableSettings.value)
 
     private suspend fun setPolicy(policy: DetectionPolicy) {
-        mutablePolicy.value = policy
+        // Save before publishing, so anyone who sees the new value can rely on it being stored.
         services.storage.save(policyKey(access.id), PolicyCodec.encode(policy))
+        mutablePolicy.value = policy
         engine.store.setRevisionsPerFile(policy.revisionsPerFile)
         rebuildEngine()
     }
