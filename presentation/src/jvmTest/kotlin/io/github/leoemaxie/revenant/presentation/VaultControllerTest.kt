@@ -41,8 +41,10 @@ class VaultControllerTest {
             .also { it.start() }
 
     private suspend fun VaultController.scanAndWait() {
-        // A scan already running makes scanNow a no-op, so let it finish first.
-        val before = state.first { !it.scanning }.lastScan?.atMillis
+        // Start from a settled state: no scan running, and the controller has caught up with the
+        // session. A running scan makes scanNow a no-op, and a lagging lastScan would look like
+        // the result of the scan started below.
+        val before = state.first { !it.scanning && it.lastScan == session?.lastScan?.value }.lastScan?.atMillis
         scanNow()
         state.first { it.lastScan != null && it.lastScan.atMillis != before && !it.scanning }
     }
