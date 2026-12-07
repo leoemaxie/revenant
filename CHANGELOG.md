@@ -7,6 +7,8 @@ request.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
 ### Added
 
 - Sync conflict copies from Syncthing, Dropbox, Nextcloud, ownCloud and Obsidian Sync are found,
@@ -35,6 +37,8 @@ request.
 
 ### Changed
 
+- The interface uses Material 3. On Android it follows the system colors, with one top bar and back arrow,
+  a bottom navigation bar and pull to refresh. The desktop layout stays compact.
 - History is saved as an index and one file per note, so a save only rewrites what changed. Older
   single snapshots are migrated on first start and kept as a backup.
 - Store format version 2. Version 1 snapshots are still read.
