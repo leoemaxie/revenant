@@ -15,7 +15,7 @@ kotlin {
 
     android {
         namespace = "io.github.leoemaxie.revenant.ui"
-        // Compose 1.13 libraries need API 37.1 or later, so the minor level is set like in apps/android.
+        // Compose 1.13 libraries require API 37.1 or later, so the minor level is set explicitly, as in apps/android.
         compileSdk {
             version =
                 release(libs.versions.android.compileSdk.get().toInt()) {

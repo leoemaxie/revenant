@@ -46,13 +46,13 @@ class VaultControllerTest {
     }
 
     private suspend fun VaultController.scanAndWait() {
-        // Start from a settled state: no scan running, and the controller has caught up with the
-        // session. A running scan makes scanNow a no-op, and a lagging lastScan would look like
-        // the result of the scan started below.
+        // Start from a settled state: no scan running and the controller in step with the session.
+        // A running scan makes scanNow a no-op, and a stale lastScan would be mistaken for the
+        // result of the scan started below.
         val before = state.first { !it.scanning && it.lastScan == session?.lastScan?.value }.lastScan?.atMillis
         scanNow()
-        // The controller combines several session flows, so lastScan can arrive a moment before the
-        // findings of the same scan. Wait until it has caught up with both.
+        // The controller combines several session flows, so lastScan can arrive before the findings
+        // of the same scan. Wait for both.
         state.first {
             it.lastScan != null &&
                 it.lastScan.atMillis != before &&
@@ -61,8 +61,8 @@ class VaultControllerTest {
         }
     }
 
-    // The first test of a run starts a cold JVM, and Gradle runs other test tasks beside it, so a
-    // short limit fails on a busy machine. A real hang still fails, only later.
+    // The first test of a run starts on a cold JVM while Gradle runs other test tasks in parallel,
+    // so a short limit fails on a busy machine. A real hang still fails, only later.
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(60_000) { block() } }
 
     @Test

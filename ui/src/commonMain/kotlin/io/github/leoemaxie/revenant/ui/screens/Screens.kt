@@ -197,7 +197,7 @@ fun FindingsPane(
             .focusable(),
     ) {
         val wide = maxWidth >= TwoPaneWidth
-        // The system back gesture closes the detail first, as it does in a phone's mail app.
+        // The system back gesture closes the open detail before it leaves the screen.
         NavigationBackHandler(
             state = rememberNavigationEventState(NavigationEventInfo.None),
             isBackEnabled = !wide && selected != null,
@@ -336,7 +336,7 @@ fun PageHeader(
     toolbar: @Composable RowScope.() -> Unit = {},
 ) {
     if (LocalPhoneChrome.current) {
-        // The top app bar already names the page. Keep only the status line and any page action.
+        // The top app bar names the page, so only the status line and the page action remain.
         Column(Modifier.fillMaxWidth().padding(top = Spacing.S, bottom = Spacing.M)) {
             if (subtitle.isNotEmpty()) Txt(subtitle, Type.Body.copy(color = Palette.Faded))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), content = toolbar)

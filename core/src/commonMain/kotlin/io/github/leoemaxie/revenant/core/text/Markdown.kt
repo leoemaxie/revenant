@@ -3,8 +3,8 @@ package io.github.leoemaxie.revenant.core.text
 import io.github.leoemaxie.revenant.core.model.VaultPath
 
 /**
- * Just enough Markdown structure to use as evidence: task items, ATX headings and front matter
- * dates. Plain string handling, no parser library, and no clock.
+ * The Markdown structure used as detection evidence: task items, ATX headings and front matter
+ * dates. It uses plain string handling, with no parser library and no clock.
  */
 object Markdown {
     /** A Markdown task item such as `- [x] buy milk`. */

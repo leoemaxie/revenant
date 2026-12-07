@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Sample names follow each tool's published naming scheme. None of them has been checked against
- * a real conflict produced in this repository yet; T42 records what Syncthing really writes.
+ * Sample names follow each tool's published naming scheme. They are not yet verified against
+ * conflicts produced by the real clients.
  */
 class ConflictCopiesTest {
     private fun original(name: String): String? = ConflictCopies.match(VaultPath.of(name))?.originalPath?.value
@@ -42,7 +42,7 @@ class ConflictCopiesTest {
 
     @Test
     fun obsidianSync() {
-        // Obsidian Sync with conflict files turned on. Naming taken from the roadmap, not yet verified.
+        // Obsidian Sync with conflict files turned on. Naming is unverified.
         assertEquals("note.md", original("note (Conflicted copy Pixel 7 202612051015).md"))
         assertEquals("Obsidian Sync", tool("note (Conflicted copy Pixel 7 202612051015).md"))
     }

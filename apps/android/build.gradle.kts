@@ -24,8 +24,8 @@ val releaseKeystore: String? = System.getenv("REVENANT_KEYSTORE_PATH")?.takeIf {
 
 android {
     namespace = "io.github.leoemaxie.revenant.android"
-    // Compose 1.13 libraries require API 37.1 or later, a minor release of 37, so the plain Int form no
-    // longer fits. 37.2 is the installed one.
+    // Compose 1.13 libraries require API 37.1 or later. That is a minor release of 37, so the minor
+    // level is set explicitly.
     compileSdk {
         version =
             release(libs.versions.android.compileSdk.get().toInt()) {

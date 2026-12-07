@@ -222,8 +222,8 @@ fun main(args: Array<String>) {
                     ),
             ) {
                 window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT)
-                // No menu bar: choosing a folder, scanning and pausing are in the app, and the tray
-                // menu has Pause, Scan now and Quit. A second bar under the title bar looked foreign.
+                // No menu bar. The window offers choosing a folder, scanning and pausing, and the tray
+                // menu offers Pause, Scan now and Quit.
                 LaunchedEffect(raise) {
                     if (raise > 0) {
                         window.isVisible = true

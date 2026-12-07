@@ -332,7 +332,7 @@ private fun AppShell(
             }
 
             else -> {
-                // Pinned, so the back arrow and the scan button never scroll out of reach.
+                // A pinned bar keeps the back arrow and the scan button visible while the page scrolls.
                 val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
                 val watching = section == Section.VAULT && vaultState.vaultLabel != null
                 val phoneBack = remember { PhoneBack() }
@@ -371,7 +371,7 @@ private fun AppShell(
                     ) { padding ->
                         val body = Modifier.fillMaxSize().padding(horizontal = Spacing.L)
                         if (section == Section.VAULT && watching && !showWalkthrough) {
-                            // Pull down on the list to scan, as in any phone mail app.
+                            // Pulling down on the list starts a scan.
                             PullToRefreshBox(
                                 isRefreshing = vaultState.scanning,
                                 onRefresh = controller::scanNow,

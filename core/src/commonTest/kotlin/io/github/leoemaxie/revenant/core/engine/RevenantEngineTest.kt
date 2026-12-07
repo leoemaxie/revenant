@@ -216,7 +216,7 @@ class RevenantEngineTest {
         assertEquals(FindingKind.RESURRECTED, report.newFindings.single().kind)
     }
 
-    // Renames (T10)
+    // Renames
 
     private val draft = lines("# Draft", "first paragraph of the draft", "second paragraph of the draft")
 
@@ -303,7 +303,7 @@ class RevenantEngineTest {
         assertEquals(renamedTo, reloaded.findings().single().path)
     }
 
-    // Moved text (T11)
+    // Moved text
 
     private val keep = listOf("# Project", "a line that stays put")
     private val section = (1..8).map { "moved section line number $it" }
@@ -413,7 +413,7 @@ class RevenantEngineTest {
         assertTrue(finding.signals.any { it is Signal.TextMovedTo })
     }
 
-    // Conflict copies (T14)
+    // Conflict copies
 
     private val copy = VaultPath.of("notes/plan.sync-conflict-20261205-101500-ABCDEF1.md")
 
@@ -575,7 +575,7 @@ class RevenantEngineTest {
         assertEquals(lines("a", "b"), engine.plan(finding.id)?.restoreText)
     }
 
-    // Partial restore (T17)
+    // Partial restore
 
     @Test
     fun aPartialRestoreBringsBackChosenBlocksAndStaysQuiet() {
@@ -611,7 +611,7 @@ class RevenantEngineTest {
         assertNull(engine.prepare(finding.id, FixChoice.Partial(emptySet()), now))
     }
 
-    // Dismissal and undo (T31)
+    // Dismissal and undo
 
     @Test
     fun aDismissalCanBeUndoneButARestoreCannot() {
@@ -643,7 +643,7 @@ class RevenantEngineTest {
         assertNull(engine.store.expectation(note))
     }
 
-    // Timeline (T32)
+    // Timeline
 
     @Test
     fun theTimelineListsEveryVersionAndMarksFindings() {
@@ -676,7 +676,7 @@ class RevenantEngineTest {
         assertEquals(4, engine.timeline(note).size)
     }
 
-    // Cheap scans (T23)
+    // Cheap scans
 
     @Test
     fun unchangedFilesCountAsSeen() {
@@ -703,7 +703,7 @@ class RevenantEngineTest {
         assertEquals(listOf(unknown), report.needsFullRead)
     }
 
-    // Canary (T15)
+    // Canary
 
     @Test
     fun canaryRollbacksAreStoredWithSuspects() {

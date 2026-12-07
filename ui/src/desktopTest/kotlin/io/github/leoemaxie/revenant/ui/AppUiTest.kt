@@ -102,7 +102,7 @@ class AppUiTest {
     private fun ComposeUiTest.show(
         prepared: Prepared,
         width: Dp,
-        // Shorter than the 768 point test window, so a scroll container's viewport is really visible.
+        // Shorter than the 768 point test window, so the viewport of a scroll container is on screen.
         height: Dp = 700.dp,
     ) {
         setContent {
@@ -142,7 +142,7 @@ class AppUiTest {
             onNodeWithText("Merge both").assertIsNotEnabled()
 
             open("A sync conflict left a copy")
-            // The list row and the detail both explain the kind, so more than one node matches.
+            // The list row and the detail both describe the kind, so more than one node matches.
             onAllNodesWithText(
                 "Syncthing saved a second copy when two devices edited this note at once.",
                 substring = true,
@@ -159,7 +159,7 @@ class AppUiTest {
             show(prepared, 1200.dp)
 
             open("A stale version came back")
-            // The test window is 1024 by 768, so the button can sit below the visible part.
+            // The test window is 1024 by 768, so the button can lie below the visible area.
             onNodeWithText("Restore").performScrollTo().performClick()
 
             waitUntil(timeoutMillis = timeout) { prepared.vault.files[plan] == "a\nb\nc\n" }

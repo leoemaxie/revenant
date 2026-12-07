@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** A tiny seeded xorshift64* generator, so property runs are reproducible without a library. */
+/** A seeded xorshift64* generator. It makes property test runs reproducible without a library. */
 class Xorshift(
     seed: Long,
 ) {

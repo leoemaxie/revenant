@@ -427,8 +427,8 @@ fun SettingRow(
     control: @Composable () -> Unit,
 ) {
     if (!Metrics.desktop) {
-        // A phone has no room for the control beside the text. A wide control, such as a segmented
-        // button, would squeeze the title into a column one letter wide. Stack them instead.
+        // A phone is too narrow for the control beside the text. A wide control, such as a segmented
+        // button, would leave the title almost no width, so the two are stacked.
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                 Txt(title, Type.Label)
