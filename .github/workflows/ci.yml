@@ -16,7 +16,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew ktlintCheck
-      - run: ./gradlew :core:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
+      - run: ./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
       - run: ./gradlew :apps:android:assembleDebug
       - run: ./gradlew sharedCodeReport
       # Coverage is reported, not enforced yet. See docs/roadmap.md, task T44.

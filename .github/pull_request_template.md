@@ -7,7 +7,7 @@ Closes #
 ## How it was checked
 
 - [ ] `./gradlew ktlintCheck`
-- [ ] `./gradlew :core:jvmTest :ui:desktopTest :apps:desktop:test`
+- [ ] `./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :apps:desktop:test`
 - [ ] Other (describe)
 
 <!-- State anything you could not run, for example the Android build. -->

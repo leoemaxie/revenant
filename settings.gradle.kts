@@ -33,8 +33,10 @@ dependencyResolutionManagement {
     }
 }
 
-// Shared code. `core` has no dependencies; `ui` is the Compose Multiplatform interface.
+// Shared code. `core` has no dependencies; `presentation` is Compose free view logic;
+// `ui` is the Compose Multiplatform interface.
 include(":core")
+include(":presentation")
 include(":ui")
 
 // Plain JVM file access shared by the desktop app and the command line tool. Depends on `core` only.

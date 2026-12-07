@@ -13,6 +13,7 @@ plugins {
 // One coverage report for the modules that run on the JVM. Run `./gradlew koverXmlReport koverHtmlReport`.
 dependencies {
     kover(projects.core)
+    kover(projects.presentation)
     kover(projects.ui)
     kover(projects.adapters.jvmFiles)
     kover(projects.apps.desktop)

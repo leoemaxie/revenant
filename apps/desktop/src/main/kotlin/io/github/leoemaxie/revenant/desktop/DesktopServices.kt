@@ -1,14 +1,14 @@
 package io.github.leoemaxie.revenant.desktop
 
 import io.github.leoemaxie.revenant.files.DeviceIdFile
-import io.github.leoemaxie.revenant.ui.platform.HistoryProtection
-import io.github.leoemaxie.revenant.ui.platform.Notice
-import io.github.leoemaxie.revenant.ui.platform.PlatformServices
-import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.SnapshotCipher
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.StartAtLogin
-import io.github.leoemaxie.revenant.ui.platform.VaultAccess
+import io.github.leoemaxie.revenant.platform.HistoryProtection
+import io.github.leoemaxie.revenant.platform.Notice
+import io.github.leoemaxie.revenant.platform.PlatformServices
+import io.github.leoemaxie.revenant.platform.SealedSnapshotStorage
+import io.github.leoemaxie.revenant.platform.SnapshotCipher
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.StartAtLogin
+import io.github.leoemaxie.revenant.platform.VaultAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Path

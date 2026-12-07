@@ -1,7 +1,7 @@
 package io.github.leoemaxie.revenant.desktop
 
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
-import io.github.leoemaxie.revenant.ui.platform.SnapshotCipher
+import io.github.leoemaxie.revenant.platform.SnapshotCipher
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption

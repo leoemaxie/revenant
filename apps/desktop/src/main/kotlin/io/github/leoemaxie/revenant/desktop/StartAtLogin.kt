@@ -1,7 +1,7 @@
 package io.github.leoemaxie.revenant.desktop
 
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
-import io.github.leoemaxie.revenant.ui.platform.StartAtLogin
+import io.github.leoemaxie.revenant.platform.StartAtLogin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Files

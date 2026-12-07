@@ -1,5 +1,5 @@
-// Shared Compose Multiplatform interface and presentation logic. Platform specifics come in through
-// the PlatformServices interface, implemented by each app module.
+// Shared Compose Multiplatform screens, components and theme. The view logic lives in `:presentation`.
+// Platform specifics come in through PlatformServices, implemented by each app module.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -27,7 +27,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(projects.core)
+            api(projects.presentation)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

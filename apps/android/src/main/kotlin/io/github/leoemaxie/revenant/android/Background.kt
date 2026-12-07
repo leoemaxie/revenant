@@ -8,7 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.github.leoemaxie.revenant.ui.presentation.BackgroundScan
+import io.github.leoemaxie.revenant.presentation.BackgroundScan
 import java.util.concurrent.TimeUnit
 
 /** Owns the [AndroidServices] that the activity and the background worker share. */

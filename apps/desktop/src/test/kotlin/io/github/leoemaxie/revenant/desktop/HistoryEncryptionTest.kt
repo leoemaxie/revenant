@@ -1,7 +1,7 @@
 package io.github.leoemaxie.revenant.desktop
 
-import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotException
-import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotStorage
+import io.github.leoemaxie.revenant.platform.SealedSnapshotException
+import io.github.leoemaxie.revenant.platform.SealedSnapshotStorage
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path

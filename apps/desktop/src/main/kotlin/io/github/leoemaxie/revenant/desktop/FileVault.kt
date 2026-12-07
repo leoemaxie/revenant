@@ -7,10 +7,10 @@ import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
 import io.github.leoemaxie.revenant.files.FileStateStore
 import io.github.leoemaxie.revenant.files.FileTreeReader
-import io.github.leoemaxie.revenant.ui.platform.ScanInput
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.VaultAccess
-import io.github.leoemaxie.revenant.ui.platform.controlPath
+import io.github.leoemaxie.revenant.platform.ScanInput
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.VaultAccess
+import io.github.leoemaxie.revenant.platform.controlPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Path

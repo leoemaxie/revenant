@@ -14,11 +14,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import io.github.leoemaxie.revenant.core.canary.CanaryFormat
-import io.github.leoemaxie.revenant.ui.platform.Notice
-import io.github.leoemaxie.revenant.ui.platform.PlatformServices
-import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.VaultAccess
+import io.github.leoemaxie.revenant.platform.Notice
+import io.github.leoemaxie.revenant.platform.PlatformServices
+import io.github.leoemaxie.revenant.platform.SealedSnapshotStorage
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.VaultAccess
+import io.github.leoemaxie.revenant.ui.theme.SystemColors
 import java.io.File
 import java.security.SecureRandom
 import java.util.TimeZone
@@ -33,7 +34,7 @@ import java.util.TimeZone
  */
 class AndroidServices(
     private val context: Context,
-) : PlatformServices {
+) : PlatformServices, SystemColors {
     override val platformName: String = "Android ${Build.VERSION.RELEASE}"
     override val supportsVaults: Boolean = true
 
@@ -48,6 +49,8 @@ class AndroidServices(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
 
     /** Material You colors from the wallpaper on Android 12 and later. Older versions use the brand colors. */
+    override val supportsSystemColors: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     override fun systemColorScheme(dark: Boolean): ColorScheme? =
         when {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> null

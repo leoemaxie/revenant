@@ -1,8 +1,8 @@
 package io.github.leoemaxie.revenant.web
 
-import io.github.leoemaxie.revenant.ui.platform.PlatformServices
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.VaultAccess
+import io.github.leoemaxie.revenant.platform.PlatformServices
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.VaultAccess
 import kotlin.js.Date
 import kotlin.random.Random
 

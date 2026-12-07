@@ -3,8 +3,8 @@ package io.github.leoemaxie.revenant.android
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import io.github.leoemaxie.revenant.core.store.SnapshotNames
-import io.github.leoemaxie.revenant.ui.platform.SnapshotCipher
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.SnapshotCipher
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

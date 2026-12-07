@@ -1,10 +1,10 @@
 package io.github.leoemaxie.revenant.desktop
 
 import io.github.leoemaxie.revenant.files.AtomicFileWriter
-import io.github.leoemaxie.revenant.ui.platform.HistoryProtection
-import io.github.leoemaxie.revenant.ui.platform.SealedSnapshotStorage
-import io.github.leoemaxie.revenant.ui.platform.SnapshotCipher
-import io.github.leoemaxie.revenant.ui.platform.SnapshotStorage
+import io.github.leoemaxie.revenant.platform.HistoryProtection
+import io.github.leoemaxie.revenant.platform.SealedSnapshotStorage
+import io.github.leoemaxie.revenant.platform.SnapshotCipher
+import io.github.leoemaxie.revenant.platform.SnapshotStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.StringReader

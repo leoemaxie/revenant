@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reports how much Kotlin is shared across platforms. Counts non blank, non comment lines.
-# Shared = commonMain in :core and :ui. Platform = everything under apps/ and adapters/ plus any other
+# Shared = commonMain in :core, :presentation and :ui. Platform = everything under apps/ and adapters/ plus any other
 # source set.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,7 +11,7 @@ count() {
   cat "$@" | grep -Ev '^[[:space:]]*($|//|/\*|\*|import |package )' | wc -l | tr -d ' '
 }
 
-mapfile -t shared < <(find core ui -path '*/commonMain/*' -name '*.kt' 2>/dev/null | sort)
+mapfile -t shared < <(find core presentation ui -path '*/commonMain/*' -name '*.kt' 2>/dev/null | sort)
 mapfile -t platform < <(find apps adapters -name '*.kt' -not -path '*/build/*' -not -path '*/src/test/*' 2>/dev/null | sort)
 mapfile -t platform_ui < <(find ui -name '*.kt' -not -path '*/commonMain/*' -not -path '*/commonTest/*' \
   -not -path '*/desktopTest/*' -not -path '*/build/*' 2>/dev/null | sort)

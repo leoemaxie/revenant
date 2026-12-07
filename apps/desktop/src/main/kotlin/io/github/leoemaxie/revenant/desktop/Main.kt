@@ -25,10 +25,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import io.github.leoemaxie.revenant.files.InstanceLock
+import io.github.leoemaxie.revenant.platform.SnapshotCipher
+import io.github.leoemaxie.revenant.presentation.VaultController
+import io.github.leoemaxie.revenant.presentation.VaultUiState
 import io.github.leoemaxie.revenant.ui.App
-import io.github.leoemaxie.revenant.ui.platform.SnapshotCipher
-import io.github.leoemaxie.revenant.ui.presentation.VaultController
-import io.github.leoemaxie.revenant.ui.presentation.VaultUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
