@@ -78,19 +78,4 @@ The wrapper is committed and uses Gradle 9.6.0. Builds need JDK 21.
 
 Tests pass, `ktlintCheck` passes, docs match behaviour, and the change keeps platform code thin.
 If you could not run a build for a platform, say so in the pull request instead of claiming it works.
-
-## Status of verification
-
-Up to commit `7f524cb`, the engine, presentation layer and desktop adapters were tested on the
-JVM, and the desktop and Android apps built and launched.
-
-Everything in `docs/roadmap.md` after that point, including the Material 3 interface rework
-(ADR 0005), was written without running Gradle. The project has since been built and it compiles.
-
-Compiling is not the same as passing. The full test suites (Compose UI tests, CLI end to end tests),
-the Android worker on a device, the release workflow and the Syncthing harness have not been
-confirmed here. Record what you ran in the pull request.
-
-The split of `presentation/` out of `ui/` (ADR 0006) and `revenant tui` were written without running
-Gradle or any test. Expect first build errors there, and check the terminal interface by hand on a
-real terminal, including a Windows console.
+CI shows the state of the test suites, so this file does not track it.

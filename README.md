@@ -9,7 +9,7 @@ older text, empties a note, deletes it, or leaves a conflict copy behind. You ca
 lost text, merge it back in, or bring back only the blocks you want.
 
 > **Status: early development.** The engine, the desktop and Android apps and the command line
-> tool build and run. Some tests and the integration harness have not been run yet. See [Project status](#project-status).
+> tool build and run. See [Project status](#project-status).
 
 ## Contents
 
@@ -300,18 +300,16 @@ Dependencies point one way: `apps` to `ui` to `core`, and `apps` to `adapters` t
 
 ## Project status
 
+Continuous integration runs style checks, the JVM tests, the Android debug build and a coverage
+report on every push and pull request. The badge at the top shows the current result. Tags build
+installers into a draft release.
+
+Two parts are outside that:
+
 | Area | State |
 | --- | --- |
-| Engine (`core`) | Tested on the JVM. Newer roadmap features have tests that have not all been run. |
-| Session and controllers (`ui`) | Compile. Some controller tests fail on the first run and are being looked into. |
-| Compose screens | Rebuilt on Material 3. They compile for desktop and Android and the desktop app starts. Compose UI tests are being fixed. |
-| File adapters, desktop app | Compile and run. Their tests have not been run in full. |
-| Command line tool | Builds and runs. |
-| Android app | Builds and runs on a device. The background worker has not been checked over a long period. |
-| Integration tests | Syncthing harness written, not yet run. See [`docs/integration.md`](docs/integration.md). |
+| Integration tests | The Syncthing harness runs by hand and needs Docker. See [`docs/integration.md`](docs/integration.md). |
 | Web Playground | Disabled. Restore the `wasmJs` targets in `core` and `ui` and include `:apps:web` in `settings.gradle.kts` to use it. |
-Continuous integration runs style checks, the JVM tests, the Android debug build and a coverage
-report on every push and pull request. Tags build installers into a draft release.
 
 ## Limitations
 
