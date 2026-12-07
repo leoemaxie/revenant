@@ -4,7 +4,8 @@ Revenant has three layers with one direction of dependency, plus a JVM file adap
 desktop app and the command line tool.
 
 ```
-apps/*  ->  ui        ->  core
+apps/*  ->  ui        ->  presentation  ->  core
+apps/cli ->  presentation  ->  core
 apps/*  ->  adapters  ->  core
 ```
 
@@ -25,10 +26,11 @@ Pure Kotlin with no dependencies. It contains:
 - `stats`: `VaultStats` and the health sentences.
 - `simulation`: a last writer wins sync simulator and three narrated scenarios.
 
-## ui
+## presentation
 
-Compose Multiplatform screens and the presentation code behind them. Nothing here touches a file
-system; the platform comes in through `PlatformServices`, `VaultAccess` and `SnapshotStorage`.
+The view logic every front end shares, with no Compose and no platform API. The platform comes in
+through `PlatformServices`, `VaultAccess` and `SnapshotStorage`. See
+`docs/adr/0006-presentation-module-and-tui.md`.
 
 - `VaultSession` is one open vault: engine, store, policy, settings and persistence behind a mutex,
   so two scans, or a scan and a fix, never run at once. `Sessions` keeps one per vault and platform
@@ -37,12 +39,22 @@ system; the platform comes in through `PlatformServices`, `VaultAccess` and `Sna
 - `StorePersistence` saves the store as an index and one blob per file.
 - `Notifier` decides when to show a notice; `BackgroundScan` runs one scan with no window.
 - `SealedSnapshotStorage` frames encryption that the platform supplies.
+- `presentation/src/jvmMain/.../testing` holds `FakeVault`, `FakeServices` and `MemoryStorage`, shared
+  by the tests of `presentation`, `ui` and the command line tool.
+
+## ui
+
+Compose Multiplatform screens, components and theme, on top of `presentation`. `Appearance` and
+`SystemColors` live here because they hold Compose state and Material color schemes.
+
 - Screens: My notes, All notes with the timeline, Health, Playground, Settings, and the first run
   walkthrough.
 - Look and layout: Material 3 components in `components/Components.kt`, colors from `Brand` or the
   system's own scheme through `Palette`, and a shell in `App.kt` that picks a bottom bar, a rail or
-  a sidebar from the window width. `Metrics` holds the desktop and phone density. See
-  `docs/adr/0005-material-3-with-platform-adaptation.md`.
+  a sidebar from the window width. `Metrics` holds the desktop and phone density. On a phone the
+  shell draws the only top bar. It names the section, holds scan and pause, and shows a back arrow
+  when a screen registers one with `RegisterPhoneBack`. Screens read `LocalPhoneChrome` to drop
+  their own title. See `docs/adr/0005-material-3-with-platform-adaptation.md`.
 
 ## adapters
 
@@ -54,22 +66,23 @@ device id.
 
 ## apps
 
-Each app supplies a `PlatformServices` implementation and a launcher.
+Each app supplies a `PlatformServices` implementation and a launcher. The command line tool does too,
+for its terminal interface.
 
 - **Desktop** wraps the adapters, adds a tray, single instance handling, start at login and
   optional passphrase protection of the history.
 - **Android** uses the Storage Access Framework, which cannot rename atomically; writes are read
   back and verified instead. A WorkManager worker scans about every 15 minutes. History is sealed
   with an Android Keystore key.
-- **CLI** uses the engine and the adapters directly, with its own state folder.
+- **CLI** uses the engine and the adapters for its scripted commands, and `presentation` for `revenant tui`, a full screen terminal interface with its own state folder. Terminal input goes through Mordant, in `MordantTerminal` only.
 
 ## Build targets
 
 | Target | Modules | State |
 | --- | --- | --- |
-| JVM (desktop) | `core`, `ui`, `adapters/jvm-files`, `apps/desktop` | Enabled |
-| JVM (command line) | `core`, `adapters/jvm-files`, `apps/cli` | Enabled |
-| Android | `core`, `ui`, `apps/android` | Enabled |
+| JVM (desktop) | `core`, `presentation`, `ui`, `adapters/jvm-files`, `apps/desktop` | Enabled |
+| JVM (command line) | `core`, `presentation`, `adapters/jvm-files`, `apps/cli` | Enabled |
+| Android | `core`, `presentation`, `ui`, `apps/android` | Enabled |
 | wasmJs (web) | `apps/web` | Disabled |
 
 The web app has no vault and would show the Playground only. It is switched off because the product

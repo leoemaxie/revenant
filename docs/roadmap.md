@@ -126,6 +126,10 @@ Recommended order for one agent working alone:
 
 ---
 
+## Terminal interface (ADR 0006)
+
+Not a numbered task. `presentation/` was split out of `ui/`, and `revenant tui` was added to `apps/cli` with Mordant. Written without running Gradle or any test: compile and run it first, then check Windows consoles, resizing and a fast key repeat by hand. Open ideas: a timeline view per note, a stats view, a settings view, and mouse support.
+
 ## Phase 0: Groundwork
 
 ### T00. Confirm the baseline
@@ -858,8 +862,8 @@ High. Interval respected. States survive a store round trip.
    it. The canary directory is never watched as notes: add it to the policy's ignored directories
    when the setting changes (if it is not `.revenant/...`).
 4. Consent: the first time a vault is attached, show a one time card: "Add a small Revenant file
-   to this folder? Each device updates its own counter. If a counter ever goes backwards, your
-   sync tool served old data. You can turn this off in Settings." Buttons: "Turn on" and
+   to this folder? It shows if your sync tool serves old data. You can turn it off in Settings."
+   Buttons: "Turn on" and
    "Not now". Store the answer in `AppSettings`.
 5. Hidden folders: some sync tools skip folders that start with a dot. In Settings, offer
    "Use a visible folder" which switches `canaryDirectory` to `Revenant canary`. Explain why in

@@ -8,8 +8,8 @@ Revenant watches a folder of notes and warns you when a sync tool silently repla
 older text, empties a note, deletes it, or leaves a conflict copy behind. You can then restore the
 lost text, merge it back in, or bring back only the blocks you want.
 
-> **Status: early development.** The features in [`docs/roadmap.md`](docs/roadmap.md) are written
-> but not yet built or tested. See [Project status](#project-status).
+> **Status: early development.** The engine, the desktop and Android apps and the command line
+> tool build and run. Some tests and the integration harness have not been run yet. See [Project status](#project-status).
 
 ## Contents
 
@@ -114,7 +114,7 @@ cd revenant
 
 ```bash
 ./gradlew ktlintCheck
-./gradlew :core:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
+./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
 ```
 
 ### 4. Run on each target
@@ -237,6 +237,7 @@ printf 'first draft\nsecond idea\n' > plan.md; $REVENANT scan .
 echo "first draft" > plan.md; $REVENANT scan . --json   # reports the stale version, exit code 1
 $REVENANT findings .                                 # lists it with its id
 $REVENANT restore . <finding-id> --yes               # writes the lost text back
+$REVENANT tui .                                      # or browse and fix it in a full screen interface
 ```
 
 On Windows use `revenant.bat` and PowerShell syntax for the file writes. The CLI keeps its own
@@ -275,6 +276,7 @@ history, separate from the desktop app.
 revenant scan ~/Notes --json         # exit code 1 when open findings exist
 revenant findings ~/Notes
 revenant restore ~/Notes <finding-id> --yes
+revenant tui ~/Notes                  # full screen interface: browse, compare and fix findings
 ```
 
 See [`apps/cli/README.md`](apps/cli/README.md) for every command, the exit codes and the JSON fields.
@@ -284,7 +286,8 @@ See [`apps/cli/README.md`](apps/cli/README.md) for every command, the exit codes
 | Path | Role |
 | --- | --- |
 | `core/` | Detection engine, diff, merge, SHA-256, store codec, canary, stats, simulator. Common Kotlin, no dependencies. |
-| `ui/` | Compose Multiplatform screens, the vault session and controllers. |
+| `presentation/` | The vault session, controllers and `PlatformServices`. No Compose, so the app and the terminal interface share it. |
+| `ui/` | Compose Multiplatform screens, components and theme. |
 | `adapters/jvm-files/` | JVM file access shared by the desktop app and the CLI. |
 | `apps/desktop/` | Desktop entry point, tray, start at login, history encryption. |
 | `apps/android/` | Android entry point, background worker, Storage Access Framework vault. |
@@ -299,14 +302,14 @@ Dependencies point one way: `apps` to `ui` to `core`, and `apps` to `adapters` t
 
 | Area | State |
 | --- | --- |
-| Engine (`core`) | Tested on the JVM up to commit `7f524cb`. Roadmap features and their tests are written, not yet run. |
-| Session and controllers (`ui`) | Rewritten for the roadmap; tests written, not yet run. |
-| Compose screens | Rebuilt on Material 3. Compiles for desktop and Android. UI tests are being fixed, so some may still fail. |
-| File adapters, desktop app, CLI | Written with tests, not yet compiled. |
-| Android app | Background worker, notifications and encryption written, not yet built or run on a device. |
+| Engine (`core`) | Tested on the JVM. Newer roadmap features have tests that have not all been run. |
+| Session and controllers (`ui`) | Compile. Some controller tests fail on the first run and are being looked into. |
+| Compose screens | Rebuilt on Material 3. They compile for desktop and Android and the desktop app starts. Compose UI tests are being fixed. |
+| File adapters, desktop app | Compile and run. Their tests have not been run in full. |
+| Command line tool | Builds and runs. |
+| Android app | Builds and runs on a device. The background worker has not been checked over a long period. |
 | Integration tests | Syncthing harness written, not yet run. See [`docs/integration.md`](docs/integration.md). |
 | Web Playground | Disabled. Restore the `wasmJs` targets in `core` and `ui` and include `:apps:web` in `settings.gradle.kts` to use it. |
-
 Continuous integration runs style checks, the JVM tests, the Android debug build and a coverage
 report on every push and pull request. Tags build installers into a draft release.
 
