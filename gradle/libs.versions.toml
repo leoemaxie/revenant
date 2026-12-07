@@ -2,6 +2,8 @@
 [versions]
 kotlin = "2.4.10"
 compose-multiplatform = "1.13.0"
+# Back handling moved out of compose-ui-backhandler into the navigation event library.
+navigationevent = "1.1.0"
 # Material 3 is published on the same version line as Compose Multiplatform from 1.13.0.
 compose-material3 = "1.13.0"
 # The icon sets are no longer released with Compose Multiplatform. 1.7.3 is the last version, and
@@ -31,7 +33,7 @@ compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", v
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
 compose-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "compose-icons" }
-compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose-multiplatform" }
+navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 mordant = { module = "com.github.ajalt.mordant:mordant", version.ref = "mordant" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }

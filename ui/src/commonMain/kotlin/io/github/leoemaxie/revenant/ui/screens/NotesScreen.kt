@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.leoemaxie.revenant.core.engine.TimelineEntry
 import io.github.leoemaxie.revenant.core.model.VaultPath
 import io.github.leoemaxie.revenant.core.text.Edit
@@ -81,7 +83,11 @@ fun NotesScreen(
 
     BoxWithConstraints(modifier) {
         val wide = maxWidth >= TwoPaneWidth
-        BackHandler(enabled = !wide && selected != null) { selected = null }
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = !wide && selected != null,
+            onBackCompleted = { selected = null },
+        )
         RegisterPhoneBack(enabled = !wide && selected != null) { selected = null }
         Column(Modifier.fillMaxSize()) {
             if (wide || selected == null) {

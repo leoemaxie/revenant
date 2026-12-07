@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -42,6 +41,9 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.leoemaxie.revenant.core.engine.Fix
 import io.github.leoemaxie.revenant.core.engine.FixChoice
 import io.github.leoemaxie.revenant.core.model.Finding
@@ -196,7 +198,11 @@ fun FindingsPane(
     ) {
         val wide = maxWidth >= TwoPaneWidth
         // The system back gesture closes the detail first, as it does in a phone's mail app.
-        BackHandler(enabled = !wide && selected != null) { select(null) }
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = !wide && selected != null,
+            onBackCompleted = { select(null) },
+        )
         RegisterPhoneBack(enabled = !wide && selected != null) { select(null) }
         val detail: @Composable (Finding) -> Unit = { finding ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
