@@ -8,16 +8,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.TrayState
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
@@ -35,6 +38,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.awt.SystemTray
 import java.nio.file.Files
 import java.nio.file.Path
@@ -43,6 +47,9 @@ import javax.imageio.ImageIO
 private const val ICON_RESOURCE = "/icon.png"
 private const val MIN_WIDTH = 480
 private const val MIN_HEIGHT = 560
+private const val PREFERRED_WIDTH = 1180
+private const val PREFERRED_HEIGHT = 780
+private const val SCREEN_MARGIN = 48
 private const val SHOW_REQUEST_POLL_MILLIS = 1_000L
 private const val TRAY_HINT_KEY = "app:tray-hint"
 private const val TRAY_FALLBACK_COLOUR = 0xFF7CF5C4
@@ -52,6 +59,18 @@ private fun loadIcon(): Painter? =
     object {}.javaClass.getResourceAsStream(ICON_RESOURCE)?.use { stream ->
         BitmapPainter(ImageIO.read(stream).toComposeImageBitmap())
     }
+
+/**
+ * The preferred window size, shrunk to leave room for the taskbar and a margin, so the window
+ * never opens taller or wider than the usable screen.
+ */
+private fun initialWindowSize(): DpSize {
+    val usable = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    return DpSize(
+        width = minOf(PREFERRED_WIDTH, usable.width - SCREEN_MARGIN).dp,
+        height = minOf(PREFERRED_HEIGHT, usable.height - SCREEN_MARGIN).dp,
+    )
+}
 
 private fun tooltip(state: VaultUiState): String =
     when (val open = state.openFindings) {
@@ -196,9 +215,15 @@ fun main(args: Array<String>) {
                 },
                 title = "Revenant",
                 icon = icon,
-                state = rememberWindowState(width = 1180.dp, height = 780.dp),
+                state =
+                    rememberWindowState(
+                        position = WindowPosition.Aligned(Alignment.Center),
+                        size = initialWindowSize(),
+                    ),
             ) {
                 window.minimumSize = Dimension(MIN_WIDTH, MIN_HEIGHT)
+                // No menu bar: choosing a folder, scanning and pausing are in the app, and the tray
+                // menu has Pause, Scan now and Quit. A second bar under the title bar looked foreign.
                 LaunchedEffect(raise) {
                     if (raise > 0) {
                         window.isVisible = true

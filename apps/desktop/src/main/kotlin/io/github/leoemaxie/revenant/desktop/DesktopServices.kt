@@ -31,6 +31,7 @@ class DesktopServices(
 ) : PlatformServices {
     override val platformName: String = "desktop (${System.getProperty("os.name")})"
     override val supportsVaults: Boolean = true
+    override val desktopStyle: Boolean = true
 
     private val plainStorage = FileSnapshotStorage(home)
     private val switchable =

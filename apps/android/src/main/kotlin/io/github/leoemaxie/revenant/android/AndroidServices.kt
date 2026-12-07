@@ -10,6 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import io.github.leoemaxie.revenant.core.canary.CanaryFormat
 import io.github.leoemaxie.revenant.ui.platform.Notice
 import io.github.leoemaxie.revenant.ui.platform.PlatformServices
@@ -43,6 +46,14 @@ class AndroidServices(
 
     override val appVersion: String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
+
+    /** Material You colors from the wallpaper on Android 12 and later. Older versions use the brand colors. */
+    override fun systemColorScheme(dark: Boolean): ColorScheme? =
+        when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> null
+            dark -> dynamicDarkColorScheme(context)
+            else -> dynamicLightColorScheme(context)
+        }
 
     /** Launches the system folder picker; set by the activity while it is open. */
     @Volatile var folderChooser: (suspend () -> Uri?)? = null
