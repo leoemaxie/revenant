@@ -30,8 +30,8 @@ internal expect fun PlatformScrollbar(
 
 /**
  * A page that scrolls vertically, with a scroll bar where the platform has one. The content is
- * limited to [maxContentWidth] and centered, so a wide window does not stretch it and does not
- * leave the space on one side only.
+ * limited to [maxContentWidth] and aligned to the start, like the other pages, so a wide window
+ * does not stretch it.
  */
 @Composable
 fun ScrollPage(
@@ -42,7 +42,7 @@ fun ScrollPage(
 ) {
     val state = rememberScrollState()
     Box(modifier) {
-        Column(Modifier.fillMaxSize().verticalScroll(state), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().verticalScroll(state), horizontalAlignment = Alignment.Start) {
             Column(
                 Modifier.widthIn(max = maxContentWidth).fillMaxWidth().padding(vertical = Spacing.L),
                 verticalArrangement = verticalArrangement,
