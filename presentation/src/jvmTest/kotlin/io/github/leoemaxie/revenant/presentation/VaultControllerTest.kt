@@ -46,7 +46,14 @@ class VaultControllerTest {
         // the result of the scan started below.
         val before = state.first { !it.scanning && it.lastScan == session?.lastScan?.value }.lastScan?.atMillis
         scanNow()
-        state.first { it.lastScan != null && it.lastScan.atMillis != before && !it.scanning }
+        // The controller combines several session flows, so lastScan can arrive a moment before the
+        // findings of the same scan. Wait until it has caught up with both.
+        state.first {
+            it.lastScan != null &&
+                it.lastScan.atMillis != before &&
+                !it.scanning &&
+                it.findings == session?.findings?.value
+        }
     }
 
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(10_000) { block() } }
@@ -70,7 +77,7 @@ class VaultControllerTest {
             assertEquals(FindingKind.RESURRECTED, finding.kind)
 
             controller.apply(finding.id, Fix.RESTORE)
-            controller.state.first { state -> state.findings.single().status == FindingStatus.RESTORED }
+            controller.state.first { state -> state.findings.singleOrNull()?.status == FindingStatus.RESTORED }
             assertEquals("a\nb\nc\n", vault.files[note])
 
             controller.scanAndWait()
@@ -238,13 +245,13 @@ class VaultControllerTest {
             controller.dismiss(finding.id, ResolutionReason.FALSE_ALARM)
             val dismissed =
                 controller.state
-                    .first { it.findings.single().status == FindingStatus.DISMISSED }
+                    .first { it.findings.singleOrNull()?.status == FindingStatus.DISMISSED }
                     .findings
                     .single()
             assertEquals(ResolutionReason.FALSE_ALARM, dismissed.resolution?.reason)
 
             controller.undo(finding.id)
-            controller.state.first { it.findings.single().status == FindingStatus.OPEN }
+            controller.state.first { it.findings.singleOrNull()?.status == FindingStatus.OPEN }
         }
 
     @Test
@@ -290,7 +297,7 @@ class VaultControllerTest {
             assertEquals(FindingKind.CONFLICT_COPY, finding.kind)
 
             controller.apply(finding.id, Fix.MERGE)
-            controller.state.first { it.findings.single().status == FindingStatus.MERGED }
+            controller.state.first { it.findings.singleOrNull()?.status == FindingStatus.MERGED }
             controller.scanAndWait()
 
             assertNull(vault.files[copy])
