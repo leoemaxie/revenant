@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -99,7 +100,9 @@ class AppUiTest {
                 App(prepared.services, prepared.controller)
             }
         }
-        waitUntil(timeout) { onAllNodesWithText("The note was emptied").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(
+            timeoutMillis = timeout,
+        ) { onAllNodesWithText("The note was emptied").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun ComposeUiTest.open(title: String) {
@@ -129,10 +132,11 @@ class AppUiTest {
             onNodeWithText("Merge both").assertIsNotEnabled()
 
             open("A sync conflict left a copy")
-            onNodeWithText(
+            // The list row and the detail both explain the kind, so more than one node matches.
+            onAllNodesWithText(
                 "Syncthing saved a second copy when two devices edited this note at once.",
                 substring = true,
-            ).assertExists()
+            ).onFirst().assertExists()
             onNodeWithText("Merge into original").assertExists()
             onNodeWithText("Keep original").assertExists()
             onNodeWithText("Keep copy").assertExists()
@@ -145,10 +149,11 @@ class AppUiTest {
             show(prepared, 1200.dp)
 
             open("A stale version came back")
-            onNodeWithText("Restore").performClick()
+            // The test window is 1024 by 768, so the button can sit below the visible part.
+            onNodeWithText("Restore").performScrollTo().performClick()
 
-            waitUntil(timeout) { prepared.vault.files[plan] == "a\nb\nc\n" }
-            waitUntil(timeout) { onAllNodesWithText("Restored").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = timeout) { prepared.vault.files[plan] == "a\nb\nc\n" }
+            waitUntil(timeoutMillis = timeout) { onAllNodesWithText("Restored").fetchSemanticsNodes().isNotEmpty() }
         }
 
     @Test
@@ -166,15 +171,34 @@ class AppUiTest {
     fun wideWindowsShowASidebar() =
         runComposeUiTest {
             show(prepare(), 1200.dp)
-            onNodeWithText("Press ? for keyboard shortcuts.").assertExists()
+            onNodeWithContentDescription("Show keyboard shortcuts").assertExists()
             onNodeWithText("Select a haunting to see what was lost.").assertExists()
+        }
+
+    @Test
+    fun mediumWindowsShowARailWithEveryDestination() =
+        runComposeUiTest {
+            show(prepare(), 700.dp)
+            onNodeWithContentDescription("Show keyboard shortcuts").assertExists()
+            listOf("My notes", "All notes", "Health", "Playground", "Settings").forEach { title ->
+                onAllNodesWithText(title).onFirst().assertExists()
+            }
+        }
+
+    @Test
+    fun narrowWindowsGetABottomBarInsteadOfASidebar() =
+        runComposeUiTest {
+            show(prepare(), 420.dp)
+            onNodeWithContentDescription("Show keyboard shortcuts").assertDoesNotExist()
+            listOf("My notes", "All notes", "Health", "Playground", "Settings").forEach { title ->
+                onAllNodesWithText(title).onFirst().assertExists()
+            }
         }
 
     @Test
     fun narrowWindowsReplaceTheListWithTheDetail() =
         runComposeUiTest {
             show(prepare(), 420.dp)
-            onNodeWithText("Press ? for keyboard shortcuts.").assertDoesNotExist()
 
             open("The note was emptied")
             onNodeWithText("Back to list").assertExists().performClick()
@@ -201,12 +225,14 @@ class AppUiTest {
     @Test
     fun theHelpOverlayListsShortcuts() =
         runComposeUiTest {
-            show(prepare(), 1200.dp)
-            onRoot().performKeyInput { pressKey(Key.F1) }
-            waitForIdle()
-            onNodeWithText("Keyboard shortcuts").assertExists()
+            show(prepare(), 1000.dp, 700.dp)
+            onNodeWithContentDescription("Show keyboard shortcuts").performClick()
+            waitUntil(timeoutMillis = timeout) {
+                onAllNodesWithText("Keyboard shortcuts").fetchSemanticsNodes().isNotEmpty()
+            }
             onNodeWithText("Close").performClick()
-            waitForIdle()
-            onNodeWithText("Keyboard shortcuts").assertDoesNotExist()
+            waitUntil(timeoutMillis = timeout) {
+                onAllNodesWithText("Keyboard shortcuts").fetchSemanticsNodes().isEmpty()
+            }
         }
 }

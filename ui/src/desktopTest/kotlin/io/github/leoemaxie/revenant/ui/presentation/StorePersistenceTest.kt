@@ -1,4 +1,4 @@
-package io.github.leoemaxie.revenant.ui.presentation
+﻿package io.github.leoemaxie.revenant.ui.presentation
 
 import io.github.leoemaxie.revenant.core.model.Revision
 import io.github.leoemaxie.revenant.core.model.VaultPath
@@ -25,7 +25,7 @@ class StorePersistenceTest {
 
     @Test
     fun splitSaveLoadsLikeTheFullSnapshot() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             val persistence = StorePersistence(storage, "v")
             val original = store()
@@ -39,7 +39,7 @@ class StorePersistenceTest {
 
     @Test
     fun onlyDirtyFilesAreWritten() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             val persistence = StorePersistence(storage, "v")
             val store = store()
@@ -55,7 +55,7 @@ class StorePersistenceTest {
 
     @Test
     fun aForgottenFileLosesItsBlob() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             val persistence = StorePersistence(storage, "v")
             val store = store()
@@ -70,7 +70,7 @@ class StorePersistenceTest {
 
     @Test
     fun aSingleSnapshotIsMigrated() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             val original = store()
             val legacy = StoreCodec.encode(original)
@@ -86,7 +86,7 @@ class StorePersistenceTest {
 
     @Test
     fun aMissingBlobDropsThatHistoryAndSaysSo() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             val persistence = StorePersistence(storage, "v")
             persistence.save(store())
@@ -100,7 +100,7 @@ class StorePersistenceTest {
 
     @Test
     fun anUnreadableIndexIsBackedUpAndReset() =
-        runBlocking {
+        runBlocking<Unit> {
             val storage = MemoryStorage()
             storage.saved["store:v:index"] = "garbage"
 
