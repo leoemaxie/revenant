@@ -17,7 +17,7 @@ android-minSdk = "26"
 # 1.12 and later install the navigation event dispatcher that the shared UI's back handling needs.
 androidx-activity = "1.12.4"
 androidx-documentfile = "1.1.0"
-androidx-work = "2.10.1"
+androidx-work = "2.12.0"
 ktlint-gradle = "13.1.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
