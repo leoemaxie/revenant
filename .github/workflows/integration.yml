@@ -21,7 +21,7 @@ jobs:
       - run: ./gradlew :apps:cli:installDist
       - run: bash integration/syncthing/run.sh
       - if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: syncthing-results
           path: integration/syncthing/work/results.txt

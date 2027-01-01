@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew :core:jvmTest :presentation:jvmTest :ui:desktopTest :adapters:jvm-files:test :apps:desktop:test :apps:cli:test
       - run: ./gradlew :apps:desktop:packageDistributionForCurrentOS -PappVersion="${GITHUB_REF_NAME#v}"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.os }}
           path: |
@@ -47,7 +47,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew :apps:cli:test :apps:cli:distZip -PappVersion="${GITHUB_REF_NAME#v}"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: cli
           path: apps/cli/build/distributions/*.zip
@@ -79,7 +79,7 @@ jobs:
           REVENANT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: apps/android/build/outputs/apk/release/*.apk
